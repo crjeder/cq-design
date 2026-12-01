@@ -205,3 +205,10 @@ def test_audit_pipeline_full_run_ignores_round_copy(tmp_path):
     work = _work(tmp_path, journal, plan, reports)
     (work / "build" / "block.py").write_text("result = 1\n")
     assert all(cadgenbench_run.audit_pipeline(work).values())
+
+
+def test_run_dir_under_dotclaude_rejected(tmp_path):
+    bad = tmp_path / ".claude" / "worktrees" / "run1"
+    rc = cadgenbench_run.main(["--run-dir", str(bad), "--submitter", "x", "--name", "y"])
+    assert rc == 1
+    assert not bad.exists()

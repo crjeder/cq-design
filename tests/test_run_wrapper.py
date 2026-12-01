@@ -737,3 +737,16 @@ def test_unmanaged_edit_flag(tmp_path):
     script.write_text("import cadquery as cq\nresult = cq.Workplane('XY').box(20, 15, 11)\n")
     rc, data = run(script)
     assert rc == 0 and data["unmanaged_edit"] is True
+
+
+def test_native_crash_when_exit_nonzero_without_traceback(tmp_path):
+    rc, data, errs = _run_typed_errors(
+        tmp_path, "crash.py", "import os; os._exit(7)\n", "native_crash"
+    )
+    assert rc == 1 and len(errs) == 1
+    assert "7" in errs[0]["message"]
+
+
+def test_no_native_crash_with_known_traceback(bad_script):
+    rc, data = run(bad_script)
+    assert all(e["type"] != "native_crash" for e in data["errors"])
