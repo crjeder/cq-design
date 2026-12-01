@@ -423,3 +423,17 @@ def test_render_planning_cad_intent_drops_print_rules(tmp_path):
     assert rp.CAD_INTENT_NOTE not in out["print"]
     assert rp.CAD_INTENT_NOTE in out["cad"]
     assert "(omitted: design_intent is cad)" in out["cad"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "flag"), [("research", "--targets-file"), ("sourcing", "--request-file")]
+)
+def test_research_and_sourcing_accept_haiku(tmp_path, monkeypatch, capsys, kind, flag):
+    (tmp_path / "in.txt").write_text("a part", encoding="utf-8")
+    (tmp_path / "skill_config.json").write_text(
+        json.dumps({"models": {kind: "claude-haiku-5-5"}}), encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    assert rp.main([kind, flag, "in.txt", "--out", "out.txt"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["model"] == "claude-haiku-5-5" and out["agent_model"] == "haiku"
