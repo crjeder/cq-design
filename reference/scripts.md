@@ -8,7 +8,7 @@ error names, edge cases. Read this file before modifying or calling any script l
 traceback. `units.read_json(path, role)` raises `InputFileError` (a `SystemExit`: stderr gets
 `error: <message>`, exit 1). `run_cadquery_model.py` instead emits its normal JSON contract
 with an `errors` entry `{type: "file_error", message, hint}`; `quality_gate.py` emits
-`passed: false` with a `file_error` issue. STL loaders say "STL not found" vs "not a valid STL".
+`passed: false` with a `file_error` issue. STL loaders say "STL not found" vs "not a valid STL". A non-zero exit with no traceback or known OCC exception emits `native_crash` (hint: fillet per prism before union).
 
 | Script | Role |
 |--------|------|

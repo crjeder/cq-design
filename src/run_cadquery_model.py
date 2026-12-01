@@ -135,7 +135,8 @@ _VERIFY_HINTS = {
     "probe_failed": (
         "a step broke a probe (solid count, volume sign, or a plan/block probe at a point) "
         "-- fix the step named in this error, not a later one; a plan probe is the plan's "
-        "intent and cannot be worked around in the script"
+        "intent and cannot be worked around in the script; a solid count above 1 is often "
+        "features that touch only along an edge -- overlap the parent body by at least 0.1 mm"
     ),
     "step_plan": (
         "the step does not match BUILD_PLAN.json (missing instance, wrong entry, unknown or "
@@ -1096,6 +1097,16 @@ def main():
         # Translate any OCC exception in stderr to structured errors
         if proc.returncode != 0:
             result["errors"].extend(_translate_stderr(proc.stderr))
+            if not result["errors"]:
+                result["errors"].append(
+                    {
+                        "type": "native_crash",
+                        "message": f"script exited with code {proc.returncode} and no traceback "
+                        "or known OCC exception",
+                        "hint": "likely an OCC crash (e.g. a whole-body fillet): apply fillets "
+                        "per prism before union",
+                    }
+                )
 
         if not result["success"]:
             _emit(args, result)

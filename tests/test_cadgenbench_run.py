@@ -271,3 +271,10 @@ def test_total_cost_sums_and_skips_null(tmp_path):
         d.mkdir(parents=True)
         (d / "cost.json").write_text(json.dumps({"total_cost_usd": cost}))
     assert cadgenbench_run.total_cost(tmp_path) == 0.75
+
+
+def test_run_dir_under_dotclaude_rejected(tmp_path):
+    bad = tmp_path / ".claude" / "worktrees" / "run1"
+    rc = cadgenbench_run.main(["--run-dir", str(bad), "--submitter", "x", "--name", "y"])
+    assert rc == 1
+    assert not bad.exists()
