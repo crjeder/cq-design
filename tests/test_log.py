@@ -731,3 +731,78 @@ def test_add_acceptance_reconciled_stamps_acceptance_ts(tmp_path):
 
 def test_add_without_acceptance_reconciled_leaves_acceptance_ts(tmp_path):
     assert "acceptance_ts" not in _add(tmp_path, "--reconciled")
+
+
+def test_timing_fields_optional_and_int():
+    assert log.validate_attempt(_valid_record()) == []
+    assert log.validate_attempt(_valid_record(wall_ms=5321, cadquery_import_ms=1840)) == []
+    assert log.validate_attempt(_valid_record(wall_ms="5s")) == ["field 'wall_ms' must be int"]
+    assert log.validate_attempt(_valid_record(cadquery_import_ms=True)) == [
+        "field 'cadquery_import_ms' must be int"
+    ]
+
+
+def test_timed_cli_logs_call_and_keeps_exit(tmp_path, monkeypatch, capsys):
+    (tmp_path / "build").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["x_check.py", "build/lid.stl", "--json"])
+
+    def main():
+        print("héllo")
+        sys.exit(1)
+
+    with pytest.raises(SystemExit) as exc:
+        log.timed_cli("x_check", main)
+    assert exc.value.code == 1
+    assert capsys.readouterr().out == "héllo\n"
+    (rec,) = _lines(tmp_path / "build" / "tool_calls.jsonl")
+    assert (rec["tool"], rec["part_id"], rec["payload_bytes"]) == ("x_check", "lid", 7)
+    assert isinstance(rec["ms"], int)
+
+
+def test_timed_cli_without_build_writes_nothing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["x_check.py", "lid.stl"])
+    log.timed_cli("x_check", lambda: None)
+    assert list(tmp_path.iterdir()) == []
+
+
+def _fail(*types, part="lid"):
+    return _valid_record(part_id=part, error_types=list(types))
+
+
+def _pass(part="lid"):
+    return _valid_record(part_id=part, outcome="pass", error_types=[])
+
+
+def _write(path, records):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+
+
+def test_attempt_stats_counts_one_log(tmp_path):
+    f = tmp_path / "attempts.jsonl"
+    _write(f, [_fail("thin_interface"), _fail("thin_interface", "silent_boolean"), _pass()])
+    stats = log.attempt_stats([f])
+    assert (stats["files"], stats["records"], stats["failed"]) == (1, 3, 2)
+    assert stats["types"] == [
+        {"type": "thin_interface", "count": 2, "parts": 1, "fixed_next": 1},
+        {"type": "silent_boolean", "count": 1, "parts": 1, "fixed_next": 1},
+    ]
+
+
+def test_attempt_stats_eval_run_dir(tmp_path):
+    for case in ("a", "b"):
+        _write(
+            tmp_path / case / "build" / "attempts.jsonl", [_fail("occ_exception", part="housing")]
+        )
+    stats = log.attempt_stats([tmp_path])
+    assert stats["files"] == 2
+    assert stats["types"] == [{"type": "occ_exception", "count": 2, "parts": 2, "fixed_next": 0}]
+
+
+def test_attempt_stats_cli_top(tmp_path, capsys):
+    f = tmp_path / "attempts.jsonl"
+    _write(f, [_fail("a", "b"), _fail("a", "c"), _fail("a")])
+    assert log.main(["attempt", "stats", str(f), "--top", "1"]) == 0
+    assert [t["type"] for t in json.loads(capsys.readouterr().out)["types"]] == ["a"]

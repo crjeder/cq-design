@@ -750,3 +750,21 @@ def test_native_crash_when_exit_nonzero_without_traceback(tmp_path):
 def test_no_native_crash_with_known_traceback(bad_script):
     rc, data = run(bad_script)
     assert all(e["type"] != "native_crash" for e in data["errors"])
+
+
+def test_attempts_log_records_timing(tmp_path):
+    build = tmp_path / "build"
+    build.mkdir()
+    script = build / "lid.py"
+    script.write_text("import cadquery as cq\nresult = cq.Workplane().box(10, 10, 2)\n")
+    (build / "lid_prompt.txt").write_text("prompt", encoding="utf-8")
+    attempts = build / "attempts.jsonl"
+    proc = subprocess.run(
+        [sys.executable, WRAPPER, str(script), "--attempts-log", str(attempts), "--model", "m"],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stdout
+    (record,) = [json.loads(line) for line in attempts.read_text(encoding="utf-8").splitlines()]
+    assert isinstance(record["wall_ms"], int) and record["wall_ms"] > 0
+    assert isinstance(record["cadquery_import_ms"], int)

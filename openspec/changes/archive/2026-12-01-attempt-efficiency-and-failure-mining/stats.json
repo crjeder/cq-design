@@ -1,0 +1,61 @@
+{
+  "files": 144,
+  "records": 236,
+  "failed": 47,
+  "types": [
+    {
+      "type": "visual_mismatch",
+      "count": 12,
+      "parts": 12,
+      "fixed_next": 9
+    },
+    {
+      "type": "disconnected_body",
+      "count": 9,
+      "parts": 9,
+      "fixed_next": 8
+    },
+    {
+      "type": "thin_interface",
+      "count": 9,
+      "parts": 9,
+      "fixed_next": 8
+    },
+    {
+      "type": "dimension_mismatch",
+      "count": 8,
+      "parts": 8,
+      "fixed_next": 8
+    },
+    {
+      "type": "occ_exception",
+      "count": 8,
+      "parts": 8,
+      "fixed_next": 8
+    },
+    {
+      "type": "non_manifold_edge",
+      "count": 5,
+      "parts": 4,
+      "fixed_next": 4
+    },
+    {
+      "type": "fillet_failure",
+      "count": 1,
+      "parts": 1,
+      "fixed_next": 0
+    },
+    {
+      "type": "magic_number",
+      "count": 1,
+      "parts": 1,
+      "fixed_next": 1
+    },
+    {
+      "type": "unguarded_boolean",
+      "count": 1,
+      "parts": 1,
+      "fixed_next": 1
+    }
+  ]
+}

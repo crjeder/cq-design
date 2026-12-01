@@ -7,6 +7,7 @@ per-attempt telemetry log, and a plan's request_log.
     python log.py attempt append build/attempts.jsonl --field part_id=housing \
         --field attempt=2 --field outcome=fail
     python log.py attempt audit-fail --part lid --audit build/lid_audit.json
+    python log.py attempt stats evals/runs --top 10
     python log.py request search BUILD_PLAN.json --query hinge
     python log.py request add BUILD_PLAN.json --kind correction \
         --text "widen the hinge pin hole" --level parameter --target cradle
@@ -31,6 +32,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -91,10 +93,11 @@ def validate_attempt(record: dict) -> list[str]:
         isinstance(e, str) for e in record["error_types"]
     ):
         problems.append("field 'error_types' must contain only strings")
-    if "step_runs" in record and (
-        not isinstance(record["step_runs"], int) or isinstance(record["step_runs"], bool)
-    ):
-        problems.append("field 'step_runs' must be int")
+    for field in ("step_runs", "wall_ms", "cadquery_import_ms"):
+        if field in record and (
+            not isinstance(record[field], int) or isinstance(record[field], bool)
+        ):
+            problems.append(f"field '{field}' must be int")
     if "visual_review" not in record:
         problems.append("missing required field 'visual_review' (object or null)")
     elif record["visual_review"] is not None:
@@ -253,7 +256,14 @@ def step_runs(build_dir: Path, part_id: str, attempt: int) -> int:
     return sum(1 for e in events if e.get("event") == "run" and e.get("attempt") == attempt)
 
 
-def record_attempt(attempts_log: Path, part_id: str, result: dict, model: str | None) -> None:
+def record_attempt(
+    attempts_log: Path,
+    part_id: str,
+    result: dict,
+    model: str | None,
+    wall_ms: int | None = None,
+    cadquery_import_ms: int | None = None,
+) -> None:
     """Append the base record for one run_cadquery_model.py result; skips stubs and
     records missing a required field (fail-open, like the hook)."""
     if part_id.endswith("_stub"):
@@ -272,11 +282,65 @@ def record_attempt(attempts_log: Path, part_id: str, result: dict, model: str | 
     }
     if model:
         record["model"] = model
+    if wall_ms is not None:
+        record["wall_ms"] = wall_ms
+    if cadquery_import_ms is not None:
+        record["cadquery_import_ms"] = cadquery_import_ms
     prompt_chars = _prompt_chars(attempts_log.parent, part_id, attempt)
     if prompt_chars is not None:
         record["prompt_chars"] = prompt_chars
     if not validate_attempt(record):
         append_attempt(attempts_log, record)
+
+
+class _CountingStdout:
+    """sys.stdout proxy that counts the UTF-8 bytes written through it."""
+
+    def __init__(self, inner):
+        self.inner, self.nbytes = inner, 0
+
+    def write(self, text: str) -> int:
+        self.nbytes += len(text.encode("utf-8"))
+        return self.inner.write(text)
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+
+def timed_cli(tool: str, main) -> None:
+    """Run a tool CLI's `main` and append `{tool, part_id, ms, payload_bytes, ts}` to
+    build/tool_calls.jsonl (./build, else the nearest `build` ancestor of the first
+    .py/.stl/.step argument). Fail-open: telemetry never changes output or exit code."""
+    started = time.perf_counter()
+    counter = _CountingStdout(sys.stdout)
+    sys.stdout = counter
+    try:
+        main()
+    finally:
+        sys.stdout = counter.inner
+        try:
+            target = next(
+                (Path(a) for a in sys.argv[1:] if a.lower().endswith((".py", ".stl", ".step"))),
+                None,
+            )
+            build: Path | None = Path("build")
+            if not Path("build").is_dir():
+                build = next(
+                    (p for p in (target.resolve().parents if target else []) if p.name == "build"),
+                    None,
+                )
+            if build is not None:
+                record = {
+                    "tool": tool,
+                    "part_id": target.stem if target else None,
+                    "ms": round((time.perf_counter() - started) * 1000),
+                    "payload_bytes": counter.nbytes,
+                    "ts": datetime.now(UTC).isoformat(timespec="seconds"),
+                }
+                with (build / "tool_calls.jsonl").open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(record) + "\n")
+        except Exception:
+            pass
 
 
 def audit_fail(attempts_log: str | Path, part_id: str, audit_path: str | Path) -> dict:
@@ -497,6 +561,52 @@ def _cmd_attempt_append(args: argparse.Namespace) -> int:
     return 0
 
 
+def attempt_stats(paths: list[str | Path]) -> dict:
+    """Error-type frequency over raw attempt records (not folded: folding drops the fixed
+    failures). A directory expands to every attempts.jsonl beneath it. `parts` counts
+    distinct (file, part_id); `fixed_next` counts fail records directly followed, for the
+    same file and part, by a pass."""
+    files: list[Path] = []
+    for p in map(Path, paths):
+        files += sorted(p.rglob("attempts.jsonl")) if p.is_dir() else [p]
+    stats: dict[str, dict] = {}
+    n_records = n_failed = 0
+    for f in files:
+        by_part: dict[str, list[dict]] = {}
+        for rec in _read_records(f):
+            if isinstance(rec, dict):
+                by_part.setdefault(str(rec.get("part_id")), []).append(rec)
+        for part_id, recs in by_part.items():
+            n_records += len(recs)
+            for i, rec in enumerate(recs):
+                if rec.get("outcome") != "fail":
+                    continue
+                n_failed += 1
+                fixed = i + 1 < len(recs) and recs[i + 1].get("outcome") == "pass"
+                for t in set(rec.get("error_types") or []):
+                    s = stats.setdefault(
+                        t, {"type": t, "count": 0, "parts": set(), "fixed_next": 0}
+                    )
+                    s["count"] += 1
+                    s["parts"].add((str(f), part_id))
+                    s["fixed_next"] += fixed
+    types = sorted(stats.values(), key=lambda s: (-s["count"], s["type"]))
+    return {
+        "files": len(files),
+        "records": n_records,
+        "failed": n_failed,
+        "types": [{**s, "parts": len(s["parts"])} for s in types],
+    }
+
+
+def _cmd_attempt_stats(args: argparse.Namespace) -> int:
+    result = attempt_stats(args.paths)
+    if args.top is not None:
+        result["types"] = result["types"][: args.top]
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def _cmd_attempt_audit_fail(args: argparse.Namespace) -> int:
     try:
         audit_fail(args.file, args.part, args.audit)
@@ -547,6 +657,10 @@ def main(argv: list[str] | None = None) -> int:
         help="JSONL file to append to (default: %(default)s)",
     )
     af.set_defaults(func=_cmd_attempt_audit_fail)
+    st = asub.add_parser("stats", help="error-type frequency over attempts.jsonl files")
+    st.add_argument("paths", nargs="+", help="attempts.jsonl files or dirs to search")
+    st.add_argument("--top", type=int, default=None, help="keep the N most frequent types")
+    st.set_defaults(func=_cmd_attempt_stats)
 
     request = sub.add_parser("request", help="BUILD_PLAN.json request_log")
     rsub = request.add_subparsers(dest="command", required=True)

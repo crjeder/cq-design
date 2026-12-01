@@ -91,17 +91,44 @@ def read_recorded_cost(case_run_dir: Path) -> float | None:
     return None
 
 
-def read_attempts(case_run_dir: Path) -> list[dict] | None:
-    """Attempt records for one case's run, or None when telemetry is missing."""
-    log = case_run_dir / "build" / "attempts.jsonl"
-    if not log.is_file():
+def _read_jsonl(path: Path) -> list[dict] | None:
+    if not path.is_file():
         return None
-    records = []
-    for line in log.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line:
-            records.append(json.loads(line))
-    return fold_attempts(records)
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+
+
+def read_attempt_records(case_run_dir: Path) -> list[dict] | None:
+    """Raw (unfolded) attempt records for one case's run, or None when telemetry is missing."""
+    return _read_jsonl(case_run_dir / "build" / "attempts.jsonl")
+
+
+def read_attempts(case_run_dir: Path) -> list[dict] | None:
+    """Folded attempt records for one case's run, or None when telemetry is missing."""
+    records = read_attempt_records(case_run_dir)
+    return None if records is None else fold_attempts(records)
+
+
+def efficiency_metrics(case_run_dir: Path) -> dict:
+    """Wall seconds per attempt (raw wall_ms over folded attempts), per-tool ms and render
+    count from build/tool_calls.jsonl; each None when its data is absent."""
+    records = read_attempt_records(case_run_dir) or []
+    walls = [r["wall_ms"] for r in records if isinstance(r.get("wall_ms"), int)]
+    folded = fold_attempts(records)
+    calls = _read_jsonl(case_run_dir / "build" / "tool_calls.jsonl")
+    tool_ms: dict[str, int] | None = None
+    if calls is not None:
+        tool_ms = {}
+        for c in calls:
+            tool_ms[c["tool"]] = tool_ms.get(c["tool"], 0) + c.get("ms", 0)
+    return {
+        "mean_wall_s_per_attempt": sum(walls) / 1000 / len(folded) if walls else None,
+        "tool_ms": tool_ms,
+        "render_count": None
+        if calls is None
+        else sum(1 for c in calls if c["tool"] == "render_preview"),
+    }
 
 
 def chamfer_mm(produced: trimesh.Trimesh, golden: trimesh.Trimesh) -> float:
@@ -240,6 +267,7 @@ def score_case(case: str, run_dir: Path, prices: dict) -> dict:
     result = {
         "case": case,
         **attempt_metrics(read_attempts(case_run_dir), prices, read_recorded_cost(case_run_dir)),
+        **efficiency_metrics(case_run_dir),
     }
 
     golden_ids = [part["id"] for part in plan["parts"]]
@@ -316,6 +344,10 @@ def _fmt(value, digits=3) -> str:
     return "unavailable" if value is None else f"{value:.{digits}f}"
 
 
+def _na(value, digits) -> str:
+    return "n/a" if value is None else f"{value:.{digits}f}"
+
+
 def render_markdown(scorecard: dict) -> str:
     lines = [
         "# Eval scorecard",
@@ -325,9 +357,9 @@ def render_markdown(scorecard: dict) -> str:
         "",
         "Attempts count plan revisions; step runs are step-worker runs within them.",
         "",
-        "| case | first-shot | attempts-to-pass | step runs | chamfer (mm) | cost/part (USD) "
-        "| cost src |",
-        "|---|---|---|---|---|---|---|",
+        "| case | first-shot | attempts-to-pass | step runs | wall s/attempt | renders "
+        "| chamfer (mm) | cost/part (USD) | cost src |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in scorecard["cases"]:
         chamfer_cell = "no artifacts" if r["no_artifacts"] else _fmt(r["mean_chamfer_mm"])
@@ -335,6 +367,8 @@ def render_markdown(scorecard: dict) -> str:
             f"| {r['case']} | {_fmt(r['first_shot_rate'], 2)} "
             f"| {_fmt(r['mean_attempts_to_pass'], 2)} "
             f"| {_fmt(r.get('mean_step_runs'), 1)} "
+            f"| {_na(r.get('mean_wall_s_per_attempt'), 1)} "
+            f"| {_na(r.get('render_count'), 0)} "
             f"| {chamfer_cell} "
             f"| {_fmt(r['cost_per_accepted_part_usd'], 4)} "
             f"| {r.get('cost_source', 'n/a')} |"
