@@ -390,6 +390,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if ".claude" in args.run_dir.resolve().parts:
+        print(
+            "--run-dir must not be under .claude/ (writes to build/ are blocked)", file=sys.stderr
+        )
+        return 1
+
     sha = fetch_dataset(args.data_dir)
     fixtures = list_fixtures(args.data_dir)
     print(f"dataset {DATA_REPO}@{sha[:12]}: {len(fixtures)} fixtures")
