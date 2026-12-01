@@ -432,3 +432,281 @@ def genus(mesh) -> int:
     Only meaningful on a watertight mesh."""
     c = len(mesh.split(only_watertight=False))
     return c - mesh.euler_number // 2
+
+
+# ---------------------------------------------------------------------------
+# Print-pose checks added for #403: build volume, floating regions, hole ceilings,
+# thin pins, small text. Build direction is +Z, so all are pose-dependent: pass a mesh
+# already rotated into the print pose. Each returns up to MAX_LOCATIONS print-pose points.
+# ---------------------------------------------------------------------------
+
+# Face normal z beyond which a face counts as flat (horizontal): ~0.8 degrees of tilt.
+FLAT_NZ = 0.9999
+# Face normal |z| under which a face counts as a vertical wall.
+WALL_NZ = 0.1
+MAX_LOCATIONS = 5
+# Hole ceilings: a footprint with a longer side/shorter side above this is not a round bore.
+CEILING_MAX_ASPECT = 1.3
+# Pins: footprint short side under this many line widths, long side at most PIN_MAX_ASPECT
+# times the short side, height at least PIN_MIN_HEIGHT_RATIO times the short side.
+PIN_MAX_LINE_WIDTHS = 2.0
+PIN_MAX_ASPECT = 2.0
+PIN_MIN_HEIGHT_RATIO = 3.0
+# Text: strokes are raised/cut at most this deep (mm); three or more within this distance
+# (mm) form a text cluster.
+STROKE_MAX_DEPTH_MM = 2.0
+STROKE_MIN_COUNT = 3
+STROKE_CLUSTER_MM = 15.0
+STROKE_MAX_REGIONS = 3000
+
+
+def build_volume_metrics(mesh, volume):
+    """Fit of the posed mesh in `volume` ({x, y, z} mm), the XY footprint free to yaw.
+
+    Returns {fits, axis, extent_mm, location_xyz_mm}: `axis` is "z" when too tall, else
+    "xy" when no yaw (1 degree steps) fits the footprint, else None.
+    """
+    verts = np.asarray(mesh.vertices)
+    ext = np.ptp(verts, axis=0)
+    tol = 1e-6
+    if ext[2] > volume["z"] + tol:
+        axis, loc = "z", verts[int(verts[:, 2].argmax())]
+    else:
+        xy = verts[:, :2]
+        fits = False
+        for deg in range(180):
+            c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+            u, v = xy[:, 0] * c + xy[:, 1] * s, -xy[:, 0] * s + xy[:, 1] * c
+            if np.ptp(u) <= volume["x"] + tol and np.ptp(v) <= volume["y"] + tol:
+                fits = True
+                break
+        axis, loc = None, None
+        if not fits:
+            centre = (xy.min(axis=0) + xy.max(axis=0)) / 2
+            axis, loc = "xy", verts[int(np.linalg.norm(xy - centre, axis=1).argmax())]
+    return {
+        "fits": axis is None,
+        "axis": axis,
+        "extent_mm": [round(float(e), 3) for e in ext],
+        "location_xyz_mm": None if loc is None else [round(float(c), 3) for c in loc],
+    }
+
+
+def _flat_labels(mesh, mask):
+    """Connected-region id per face for faces in `mask` (-1 elsewhere), and the count."""
+    labels = np.full(len(mesh.faces), -1, dtype=np.int64)
+    idx = np.nonzero(mask)[0]
+    if not len(idx):
+        return labels, 0
+    adj = mesh.face_adjacency
+    linked = adj[mask[adj[:, 0]] & mask[adj[:, 1]]]
+    groups = trimesh.graph.connected_components(linked, nodes=idx, min_len=1)
+    for i, g in enumerate(groups):
+        labels[g] = i
+    return labels, len(groups)
+
+
+def _region_edges(mesh, labels):
+    """Boundary edges of labelled regions as (region id, neighbour face, edge p0, edge p1)."""
+    adj = mesh.face_adjacency
+    edge_v = np.asarray(mesh.vertices)[mesh.face_adjacency_edges]
+    out = []
+    for d in (0, 1):
+        inner = labels[adj[:, d]]
+        sel = (inner >= 0) & (inner != labels[adj[:, 1 - d]])
+        out.append((inner[sel], adj[sel, 1 - d], edge_v[sel, 0], edge_v[sel, 1]))
+    return tuple(np.concatenate(parts) for parts in zip(*out, strict=True))
+
+
+def _top_locations(points, weights):
+    """Up to MAX_LOCATIONS points, heaviest first, rounded, as lists."""
+    order = np.argsort(-np.asarray(weights))[:MAX_LOCATIONS]
+    return [[round(float(c), 3) for c in points[i]] for i in order]
+
+
+def floating_regions(mesh, layer_height_mm):
+    """Flat down-facing regions that start printing on air.
+
+    A region counts when it is above the bed's first-layer band, no up-facing face lies
+    within one layer beneath its XY bounding box, and no boundary edge has a neighbour face
+    descending from it (a shelf or bridge hangs from a wall that continues below).
+    Returns {count, area_mm2, locations_xyz_mm}.
+    """
+    out: dict = {"count": 0, "area_mm2": 0.0, "locations_xyz_mm": []}
+    nz = mesh.face_normals[:, 2]
+    labels, n = _flat_labels(mesh, nz < -FLAT_NZ)
+    if not n:
+        return out
+    cen, area = mesh.triangles_center, np.asarray(mesh.area_faces)
+    reg, nbr, p0, p1 = _region_edges(mesh, labels)
+    anchored = np.zeros(n, dtype=bool)
+    anchored[reg[cen[nbr, 2] < (p0[:, 2] + p1[:, 2]) / 2 - 1e-6]] = True
+    min_z = float(mesh.vertices[:, 2].min())
+    up = nz > FLAT_NZ
+    found, weights = [], []
+    for r in np.nonzero(~anchored)[0]:
+        f = np.nonzero(labels == r)[0]
+        z = float(cen[f[0], 2])
+        if z <= min_z + FIRST_LAYER_BAND_MM:
+            continue
+        pts = mesh.triangles[f].reshape(-1, 3)[:, :2]
+        lo, hi = pts.min(axis=0), pts.max(axis=0)
+        band = np.nonzero(up & (cen[:, 2] <= z + 1e-6) & (cen[:, 2] >= z - layer_height_mm))[0]
+        tri_xy = mesh.triangles[band][:, :, :2]
+        if np.any(np.all((tri_xy.max(axis=1) >= lo) & (tri_xy.min(axis=1) <= hi), axis=1)):
+            continue
+        found.append(np.average(cen[f], axis=0, weights=area[f]))
+        weights.append(float(area[f].sum()))
+    if found:
+        out.update(
+            count=len(found),
+            area_mm2=round(sum(weights), 3),
+            locations_xyz_mm=_top_locations(np.array(found), weights),
+        )
+    return out
+
+
+def hole_ceilings(mesh):
+    """Flat down-facing regions that close the top of a round vertical bore.
+
+    A ceiling sits above the bed's first-layer band, has only vertical faces across its
+    boundary, at least half of that boundary length descending from it, any ascending part
+    (a counterbore's inner opening) lying inside the descending loop, and a footprint with
+    aspect ratio at most CEILING_MAX_ASPECT. Returns a list of
+    {diameter_mm, area_mm2, location_xyz_mm}, largest diameter first.
+    """
+    nz = mesh.face_normals[:, 2]
+    labels, n = _flat_labels(mesh, nz < -FLAT_NZ)
+    if not n:
+        return []
+    cen, area = mesh.triangles_center, np.asarray(mesh.area_faces)
+    reg, nbr, p0, p1 = _region_edges(mesh, labels)
+    mid = (p0 + p1) / 2
+    length = np.linalg.norm(p1 - p0, axis=1)
+    descending = cen[nbr, 2] < mid[:, 2] - 1e-6
+    wall = np.abs(nz[nbr]) < WALL_NZ
+    min_z = float(mesh.vertices[:, 2].min())
+    out = []
+    for r in range(n):
+        f = np.nonzero(labels == r)[0]
+        if cen[f[0], 2] <= min_z + FIRST_LAYER_BAND_MM:
+            continue
+        e = reg == r
+        if not e.any() or not wall[e].all():
+            continue
+        down, rising = e & descending, e & ~descending
+        if length[down].sum() < 0.5 * length[e].sum():
+            continue
+        pts = mesh.triangles[f].reshape(-1, 3)[:, :2]
+        lo, hi = pts.min(axis=0), pts.max(axis=0)
+        w, h = hi - lo
+        if min(w, h) <= 0 or max(w, h) / min(w, h) > CEILING_MAX_ASPECT:
+            continue
+        centre = (lo + hi) / 2
+        radius = np.linalg.norm(mid[:, :2] - centre, axis=1)
+        if rising.any() and radius[rising].mean() >= radius[down].min():
+            continue
+        loc = np.average(cen[f], axis=0, weights=area[f])
+        out.append(
+            {
+                "diameter_mm": round(float(max(w, h)), 3),
+                "area_mm2": round(float(area[f].sum()), 3),
+                "location_xyz_mm": [round(float(c), 3) for c in loc],
+            }
+        )
+    return sorted(out, key=lambda c: -c["diameter_mm"])
+
+
+def thin_pins(mesh, line_width_mm):
+    """Free-standing posts too thin to be more than perimeters.
+
+    A pin is a connected group of vertical faces facing outward from its axis (a post, not
+    a bore) whose footprint short side is under PIN_MAX_LINE_WIDTHS line widths, long side
+    at most PIN_MAX_ASPECT times the short side, and height at least PIN_MIN_HEIGHT_RATIO
+    times the short side. Returns {count, min_width_mm, locations_xyz_mm}.
+    """
+    out: dict = {"count": 0, "min_width_mm": None, "locations_xyz_mm": []}
+    nrm = mesh.face_normals
+    labels, n = _flat_labels(mesh, np.abs(nrm[:, 2]) < 1e-3)
+    if not n:
+        return out
+    cen, area = mesh.triangles_center, np.asarray(mesh.area_faces)
+    order = np.argsort(labels, kind="stable")
+    bounds = np.searchsorted(labels[order], np.arange(n + 1))
+    verts = np.asarray(mesh.vertices)
+    found, widths = [], []
+    for r in range(n):
+        f = order[bounds[r] : bounds[r + 1]]
+        pts = verts[np.unique(mesh.faces[f])]
+        if len(pts) < 3:
+            continue
+        _, rect = trimesh.bounds.oriented_bounds_2D(pts[:, :2])
+        short, long_ = float(rect.min()), float(rect.max())
+        height = float(np.ptp(pts[:, 2]))
+        if not (0 < short < PIN_MAX_LINE_WIDTHS * line_width_mm):
+            continue
+        if long_ > PIN_MAX_ASPECT * short or height < PIN_MIN_HEIGHT_RATIO * short:
+            continue
+        centre = pts[:, :2].mean(axis=0)
+        outward = ((cen[f, :2] - centre) * nrm[f, :2]).sum(axis=1)
+        if np.average(outward, weights=area[f]) <= 0:
+            continue
+        found.append([centre[0], centre[1], pts[:, 2].max()])
+        widths.append(short)
+    if found:
+        out.update(
+            count=len(found),
+            min_width_mm=round(min(widths), 3),
+            locations_xyz_mm=_top_locations(np.array(found), [-w for w in widths]),
+        )
+    return out
+
+
+def thin_strokes(mesh, nozzle_mm):
+    """Clusters of raised or cut strokes narrower than the nozzle (fine text).
+
+    A stroke is a flat up-facing region (letter top or groove floor) bounded only by
+    vertical walls at most STROKE_MAX_DEPTH_MM tall, with mean width 2*area/perimeter under
+    `nozzle_mm`. STROKE_MIN_COUNT or more strokes within STROKE_CLUSTER_MM of each other
+    form a cluster. Returns {cluster_count, min_stroke_mm, locations_xyz_mm}.
+    """
+    out: dict = {"cluster_count": 0, "min_stroke_mm": None, "locations_xyz_mm": []}
+    nz = mesh.face_normals[:, 2]
+    labels, n = _flat_labels(mesh, nz > FLAT_NZ)
+    if not n:
+        return out
+    cen, area = mesh.triangles_center, np.asarray(mesh.area_faces)
+    reg, nbr, p0, p1 = _region_edges(mesh, labels)
+    length = np.linalg.norm(p1 - p0, axis=1)
+    perim = np.bincount(reg, weights=length, minlength=n)
+    region_area = np.bincount(labels[labels >= 0], weights=area[labels >= 0], minlength=n)
+    depth = np.ptp(mesh.triangles[nbr][:, :, 2], axis=1)
+    deepest = np.zeros(n)
+    np.maximum.at(deepest, reg, depth)
+    not_wall = np.zeros(n, dtype=bool)
+    not_wall[reg[np.abs(nz[nbr]) >= WALL_NZ]] = True
+    with np.errstate(divide="ignore", invalid="ignore"):
+        width = 2 * region_area / perim
+    strokes = np.nonzero(
+        (perim > 0) & ~not_wall & (deepest <= STROKE_MAX_DEPTH_MM) & (width < nozzle_mm)
+    )[0][:STROKE_MAX_REGIONS]
+    if len(strokes) < STROKE_MIN_COUNT:
+        return out
+    centres = np.array(
+        [np.average(cen[labels == r], axis=0, weights=area[labels == r]) for r in strokes]
+    )
+    dist = np.linalg.norm(centres[:, None, :2] - centres[None, :, :2], axis=2)
+    i, j = np.nonzero(np.triu(dist <= STROKE_CLUSTER_MM, k=1))
+    clusters = trimesh.graph.connected_components(
+        np.column_stack([i, j]), nodes=np.arange(len(strokes)), min_len=STROKE_MIN_COUNT
+    )
+    if clusters:
+        out.update(
+            cluster_count=len(clusters),
+            min_stroke_mm=round(float(width[strokes].min()), 3),
+            locations_xyz_mm=_top_locations(
+                np.array([centres[c].mean(axis=0) for c in clusters]),
+                [len(c) for c in clusters],
+            ),
+        )
+    return out

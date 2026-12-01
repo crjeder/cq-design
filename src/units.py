@@ -59,6 +59,26 @@ def load_plan(path: str) -> dict:
     return read_json(path, "BUILD_PLAN.json")
 
 
+def printer_limits(plan: dict, plan_path: str | None) -> dict:
+    """`build_volume_mm`, `nozzle_mm`, `line_width_mm` from profile.json next to `plan_path`.
+
+    Each is None when profile.json or the field is absent, except `nozzle_mm`, which falls
+    back to the plan's `nozzle_mm` (default 0.4) for the checks that need only a nozzle.
+    `profile_nozzle_mm` is the profile's own value, None without a profile.
+    """
+    profile: dict = {}
+    if plan_path is not None:
+        profile_path = os.path.join(os.path.dirname(os.path.abspath(plan_path)), "profile.json")
+        if os.path.isfile(profile_path):
+            profile = read_json(profile_path, "profile.json")
+    return {
+        "build_volume_mm": profile.get("build_volume_mm"),
+        "profile_nozzle_mm": profile.get("nozzle_mm"),
+        "nozzle_mm": profile.get("nozzle_mm") or plan.get("nozzle_mm", 0.4),
+        "line_width_mm": (profile.get("motion") or {}).get("line_width_mm"),
+    }
+
+
 def layer_height_mm(plan: dict, plan_path: str | None) -> float:
     """profile.json `motion.layer_height_mm` next to `plan_path`, else `nozzle_mm * 0.5`."""
     if plan_path is not None:
