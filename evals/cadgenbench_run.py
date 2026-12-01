@@ -65,6 +65,14 @@ SKILL_CONFIG_SRC = (
 # Pinned: an unpinned `claude -p` took the CLI default, which was Sonnet on
 # cgb-104-119-150 and cost fixtures 104/119 their pipeline run (v1 ran Opus).
 MODEL = "claude-opus-5-5"
+WEB_TOOLS = ["WebSearch", "WebFetch"]
+# group flag -> the skill_config.json roles it sets
+ROLE_GROUPS = {
+    "planner": ["planner"],
+    "coder": ["part_author", "fix_loop"],
+    "validator": ["auditor", "oracle"],
+    "research": ["sourcing", "research"],
+}
 ALLOWED_TOOLS = [
     "Read",
     "Write",
@@ -93,6 +101,31 @@ FIDELITY = (
     "including pins, sockets, slots and ribs). Do not add any chamfer or fillet the "
     "drawing does not show, and do not split it into several parts."
 )
+
+
+def valid_roles() -> set[str]:
+    """Role keys of the shipped default config's `models` object."""
+    default = REPO_ROOT / "src" / "skill_config.default.json"
+    return set(json.loads(default.read_text(encoding="utf-8"))["models"])
+
+
+def role_models(args: argparse.Namespace) -> dict[str, str]:
+    """Role -> model: group flags first, then explicit --role-model entries."""
+    out: dict[str, str] = {}
+    for group, roles in ROLE_GROUPS.items():
+        model: str | None = getattr(args, f"{group}_model")
+        if model is not None:
+            out.update(dict.fromkeys(roles, model))
+    out.update(dict(args.role_model))
+    return out
+
+
+def total_cost(run_dir: Path) -> float:
+    """Sum of total_cost_usd over <run_dir>/_work/*/cost.json (missing or null = 0)."""
+    total = 0.0
+    for path in (run_dir / "_work").glob("*/cost.json"):
+        total += json.loads(path.read_text(encoding="utf-8")).get("total_cost_usd") or 0.0
+    return total
 
 
 def fetch_dataset(data_dir: Path) -> str:
@@ -159,10 +192,17 @@ def run_fixture(
     timeout_s: int,
     plugin_dir: Path | None = None,
     effort: str | None = None,
+    model: str = MODEL,
+    roles: dict[str, str] | None = None,
+    allow_web: bool = False,
 ) -> bool:
     """Run cq-design in work_dir via `claude -p`; return True if it hit a usage limit."""
     shutil.copytree(fixture_dir, work_dir, dirs_exist_ok=True)
-    shutil.copyfile(SKILL_CONFIG_SRC, work_dir / "skill_config.json")
+    config = json.loads(SKILL_CONFIG_SRC.read_text(encoding="utf-8"))
+    config.setdefault("models", {}).update(roles or {})
+    (work_dir / "skill_config.json").write_text(
+        json.dumps(config, indent=2) + "\n", encoding="utf-8"
+    )
     profile = json.loads((REPO_ROOT / "src" / "profile.default.json").read_text(encoding="utf-8"))
     profile["design_intent"] = "cad"
     (work_dir / "profile.json").write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
@@ -171,13 +211,14 @@ def run_fixture(
         "-p",
         build_prompt(fixture_dir),
         "--model",
-        MODEL,
+        model,
         "--output-format",
         "json",
         "--permission-mode",
         "acceptEdits",
         "--allowedTools",
         *ALLOWED_TOOLS,
+        *(WEB_TOOLS if allow_web else []),
     ]
     if plugin_dir:
         cmd += ["--plugin-dir", str(plugin_dir.resolve())]
@@ -342,6 +383,9 @@ def generate(
     force: bool,
     plugin_dir: Path | None = None,
     effort: str | None = None,
+    model: str = MODEL,
+    roles: dict[str, str] | None = None,
+    allow_web: bool = False,
 ) -> None:
     """Run cq-design per fixture and write each canonical-pose output.step."""
     for fid in fixtures:
@@ -350,7 +394,9 @@ def generate(
             continue
         work = run_dir / "_work" / fid
         print(f"generating {fid} ...")
-        limit_hit = run_fixture(data_dir / fid, work, timeout_s, plugin_dir, effort)
+        limit_hit = run_fixture(
+            data_dir / fid, work, timeout_s, plugin_dir, effort, model, roles, allow_web
+        )
         # keep scripts and logs for diagnosis; the venv is the bulk and is regenerable
         shutil.rmtree(work / ".venv", ignore_errors=True)
         if limit_hit:
@@ -364,6 +410,15 @@ def generate(
             write_candidate(steps, out)
         except Exception as exc:  # one broken delivery must not stop the other fixtures
             print(f"  {fid}: could not write output.step: {exc}", file=sys.stderr)
+
+
+def _role_model_arg(text: str) -> tuple[str, str]:
+    role, sep, model = text.partition("=")
+    if not sep or not model or role not in valid_roles():
+        raise argparse.ArgumentTypeError(
+            f"{text!r}: expected ROLE=ID, ROLE one of {', '.join(sorted(valid_roles()))}"
+        )
+    return role, model
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -388,6 +443,23 @@ def main(argv: list[str] | None = None) -> int:
         choices=["low", "medium", "high", "xhigh", "max"],
         help="claude --effort per fixture run (default: the user's setting)",
     )
+    parser.add_argument("--model", default=MODEL, help="claude --model for the driver session")
+    parser.add_argument(
+        "--role-model",
+        action="append",
+        default=[],
+        type=_role_model_arg,
+        metavar="ROLE=ID",
+        help="skill_config.json models.ROLE for each run (repeatable; beats the group flags)",
+    )
+    for group, roles in ROLE_GROUPS.items():
+        parser.add_argument(f"--{group}-model", help=f"model id for {', '.join(roles)}")
+    parser.add_argument(
+        "--allow-web",
+        action="store_true",
+        help="add WebSearch/WebFetch to the allowlist (run is not comparable to a "
+        "public-inputs-only submission)",
+    )
     args = parser.parse_args(argv)
 
     if ".claude" in args.run_dir.resolve().parts:
@@ -407,9 +479,29 @@ def main(argv: list[str] | None = None) -> int:
 
     run_dir: Path = args.run_dir
     if not args.skip_generate:
-        generate(
-            run_dir, args.data_dir, chosen, args.timeout, args.force, args.plugin_dir, args.effort
+        role_cfg = role_models(args)
+        if args.allow_web:
+            print(
+                "warning: --allow-web: not comparable to a public-inputs-only run", file=sys.stderr
+            )
+        run_dir.mkdir(parents=True, exist_ok=True)
+        config = {"model": args.model, "role_models": role_cfg, "allow_web": args.allow_web}
+        (run_dir / "run_config.json").write_text(
+            json.dumps(config, indent=2) + "\n", encoding="utf-8"
         )
+        generate(
+            run_dir,
+            args.data_dir,
+            chosen,
+            args.timeout,
+            args.force,
+            args.plugin_dir,
+            args.effort,
+            args.model,
+            role_cfg,
+            args.allow_web,
+        )
+        print(f"total cost so far: ${total_cost(run_dir):.2f}")
 
     sanity = {}
     for fid in fixtures:

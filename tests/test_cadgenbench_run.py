@@ -115,7 +115,7 @@ def test_generate_keeps_work_dir_but_prunes_venv(tmp_path, monkeypatch):
     data = tmp_path / "data"
     (data / "101").mkdir(parents=True)
 
-    def fake_run(fixture_dir, work, timeout_s, plugin_dir=None, effort=None):
+    def fake_run(fixture_dir, work, timeout_s, *args):
         (work / ".venv").mkdir(parents=True)
         (work / ".venv" / "x").write_text("v")
         (work / "BUILD_PLAN.json").write_text("{}")
@@ -205,6 +205,72 @@ def test_audit_pipeline_full_run_ignores_round_copy(tmp_path):
     work = _work(tmp_path, journal, plan, reports)
     (work / "build" / "block.py").write_text("result = 1\n")
     assert all(cadgenbench_run.audit_pipeline(work).values())
+
+
+def _ns(**kw):
+    import argparse
+
+    base = {f"{g}_model": None for g in cadgenbench_run.ROLE_GROUPS}
+    return argparse.Namespace(**{**base, "role_model": {}, **kw})
+
+
+def test_group_flags_expand_and_role_model_wins():
+    ns = _ns(
+        planner_model="A",
+        coder_model="B",
+        validator_model="C",
+        research_model="D",
+        role_model={"fix_loop": "inline"},
+    )
+    assert cadgenbench_run.role_models(ns) == {
+        "planner": "A",
+        "part_author": "B",
+        "fix_loop": "inline",
+        "auditor": "C",
+        "oracle": "C",
+        "sourcing": "D",
+        "research": "D",
+    }
+
+
+def test_unknown_role_is_rejected():
+    import argparse
+
+    with pytest.raises(argparse.ArgumentTypeError):
+        cadgenbench_run._role_model_arg("reasearch=claude-haiku-5-5")
+    assert cadgenbench_run._role_model_arg("research=x") == ("research", "x")
+
+
+def test_run_fixture_writes_role_overrides_and_web_tools(tmp_path, monkeypatch):
+    fixture = tmp_path / "fx"
+    fixture.mkdir()
+    cmds = []
+
+    def fake_run(cmd, **kwargs):
+        cmds.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "{}", "")
+
+    monkeypatch.setattr(cadgenbench_run.subprocess, "run", fake_run)
+    cadgenbench_run.run_fixture(fixture, tmp_path / "a", 1, roles={"research": "claude-haiku-5-5"})
+    cadgenbench_run.run_fixture(fixture, tmp_path / "b", 1, model="m", allow_web=True)
+    cfg = json.loads((tmp_path / "a" / "skill_config.json").read_text(encoding="utf-8"))
+    assert cfg["models"]["research"] == "claude-haiku-5-5"
+    assert (
+        cfg["models"]["planner"]
+        == json.loads(cadgenbench_run.SKILL_CONFIG_SRC.read_text(encoding="utf-8"))["models"][
+            "planner"
+        ]
+    )
+    assert "WebSearch" not in cmds[0] and "WebSearch" in cmds[1]
+    assert cmds[1][cmds[1].index("--model") + 1] == "m"
+
+
+def test_total_cost_sums_and_skips_null(tmp_path):
+    for fid, cost in (("1", 0.5), ("2", 0.25), ("3", None)):
+        d = tmp_path / "_work" / fid
+        d.mkdir(parents=True)
+        (d / "cost.json").write_text(json.dumps({"total_cost_usd": cost}))
+    assert cadgenbench_run.total_cost(tmp_path) == 0.75
 
 
 def test_run_dir_under_dotclaude_rejected(tmp_path):
