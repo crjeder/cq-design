@@ -13,12 +13,20 @@ import json
 import os
 import runpy
 import sys
+import time
 
 from units import KEEP_OUT_KEY
 
 
 def main() -> None:
     script_path = sys.argv[1]
+
+    # Cold OCC import, for attempt telemetry; the script's own import then hits the cache.
+    started = time.perf_counter()
+    import cadquery  # noqa: F401
+
+    with open("shim_timing.json", "w", encoding="utf-8") as f:
+        json.dump({"cadquery_import_ms": round((time.perf_counter() - started) * 1000)}, f)
 
     # Run the model script.  runpy sets __file__ correctly so relative paths
     # inside the script (e.g. reading a companion CSV) resolve as expected.

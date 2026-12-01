@@ -8,46 +8,12 @@ Salacia case
 - [ ] [SUP Silencer](https://makerworld.com/de/models/2871437-paddleboard-sup-deflation-silencer#profileId-3205902)
 - [ ] beamer-halter
 
-### Per-attempt efficiency telemetry
-
-Source: SmartAI/Chamfer, rated Medium-High.
-
-- Why: `build/attempts.jsonl` (`src/log.py`, `validate_attempt`) holds only
-  `part_id, attempt, outcome, error_types, prompt_chars, model, visual_review, ts`.
-  `src/session_cost.py` already gives billed cost per *session* (`build/cost.json`);
-  nothing says where wall-clock or tool time goes per attempt or per tool.
-- Do: (a) `log.record_attempt` accepts and stores optional `wall_ms` (time around the
-  `run_cadquery_model.py` subprocess; the wrapper's `--attempts-log` path is the
-  reliable source because the PostToolUse hook does not see sub-agent calls, see the
-  `hooks skip sub-agent tool calls` memory) and `cadquery_import_ms` (cold OCC import,
-  measured in `run_model_shim.py`). (b) `render_preview.py` and the check CLIs append
-  `{tool, part_id, ms, payload_bytes}` to `build/tool_calls.jsonl`. (c) Keep every new
-  field OPTIONAL in `validate_attempt`; old logs must stay valid. (d)
-  `evals/run_evals.py` `attempt_metrics` adds `mean_wall_s_per_attempt`, per-tool
-  totals and render count, shown in `render_markdown`; `n/a` when absent.
-- Test: `tests/test_log.py` (old record validates, new optional fields validate, bad
-  type rejected) and `tests/test_run_evals.py` (metrics with and without the fields).
-- Done when: a scorecard row shows wall time and render count, and a log written
-  before this change still scores.
-
 ### Failure-mode mining
 
-Source: SmartAI/Chamfer, rated Medium-High.
-
-- Why: Chamfer killed 11 of 15 failed tool calls with four sentences of environment
-  facts, each traced to a counted failure. Our equivalent facts are scattered over
-  `prompts/part.md` and `skill/phase3_build.md`. Needs item 1's data or the existing
-  `error_types` field.
-- Do: (a) new `python src/log.py attempt stats <attempts.jsonl> [--top N]` printing
-  `error_types` frequency over `fold_attempts` records, and the types that occur on
-  a failed attempt immediately followed by a pass. Also usable on eval run dirs
-  (`evals/run_evals.py` `read_attempts`). (b) For each type with >= 3 occurrences in
-  >= 2 parts: if `script_lint.py` can catch it deterministically, add a lint rule
-  instead; otherwise add ONE line to a new "Run environment facts" block placed
-  before "### Contract rules" in `prompts/part.md`, with the count and date in a
-  comment. (c) Assert in `tests/test_render_prompt.py` that the block renders.
-- Done when: `attempt stats` runs on a real `attempts.jsonl`, and each fact line
-  traces to a counted class.
+`python src/log.py attempt stats <dir>` exists. The 2026-12-01 run (144 logs) found six
+types over threshold, but attempt records hold only the type and most failures predate
+the step-list contract, so no "Run environment facts" line was added. Re-run on logs
+from step-list runs; a fact line needs a cause, which may mean logging error messages.
 
 ### Under-specified eval cases
 

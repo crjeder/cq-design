@@ -311,3 +311,45 @@ def test_main_tags_combines_with_cases_by_intersection(tmp_path):
     assert rc == 0
     scorecard = json.loads((tmp_path / "scorecard.json").read_text(encoding="utf-8"))
     assert scorecard["aggregate"]["cases_scored"] == 0
+
+
+def test_efficiency_metrics_with_timing(tmp_path):
+    case_run = tmp_path / CASE
+    _write_attempts(
+        case_run,
+        [
+            {**_record(1, "fail"), "wall_ms": 3000},
+            {**_record(1, "pass"), "wall_ms": 4000},
+            {**_record(2, "pass"), "wall_ms": 5000},
+        ],
+    )
+    calls = [{"tool": "render_preview", "ms": 500}] * 3 + [{"tool": "quality_gate", "ms": 900}]
+    (case_run / "build" / "tool_calls.jsonl").write_text(
+        "".join(json.dumps(c) + "\n" for c in calls), encoding="utf-8"
+    )
+    metrics = run_evals.efficiency_metrics(case_run)
+    assert metrics == {
+        "mean_wall_s_per_attempt": 6.0,
+        "tool_ms": {"render_preview": 1500, "quality_gate": 900},
+        "render_count": 3,
+    }
+
+
+def test_pre_change_log_still_scores(tmp_path):
+    case_run = tmp_path / CASE
+    (case_run / "stl").mkdir(parents=True)
+    shutil.copy(GOLDEN, case_run / "stl" / f"{PART}.stl")
+    _write_attempts(case_run, [_record(1, "pass")])
+
+    rc = run_evals.main(["--run-dir", str(tmp_path), "--cases", CASE])
+    assert rc == 0
+    (row,) = json.loads((tmp_path / "scorecard.json").read_text(encoding="utf-8"))["cases"]
+    assert row["mean_wall_s_per_attempt"] is None
+    assert row["tool_ms"] is None and row["render_count"] is None
+    assert row["first_shot_rate"] == 1.0 and row["mean_attempts_to_pass"] == 1.0
+    md_row = next(
+        line
+        for line in (tmp_path / "scorecard.md").read_text(encoding="utf-8").splitlines()
+        if line.startswith("| u-clip |")
+    )
+    assert md_row.count("| n/a ") == 2

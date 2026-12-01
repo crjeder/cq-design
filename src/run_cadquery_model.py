@@ -983,6 +983,10 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# Attempt-telemetry timings, kept out of the JSON contract: run start and the shim's report.
+_TIMING: dict = {}
+
+
 def _emit(args: argparse.Namespace, result: dict) -> None:
     """Print the JSON contract; with --attempts-log, also append the attempt record
     (sub-agent tool calls do not reach the PostToolUse telemetry hook)."""
@@ -990,7 +994,14 @@ def _emit(args: argparse.Namespace, result: dict) -> None:
         try:
             from log import record_attempt
 
-            record_attempt(Path(args.attempts_log), Path(args.script).stem, result, args.model)
+            record_attempt(
+                Path(args.attempts_log),
+                Path(args.script).stem,
+                result,
+                args.model,
+                wall_ms=round((time.perf_counter() - _TIMING["started"]) * 1000),
+                cadquery_import_ms=_TIMING.get("cadquery_import_ms"),
+            )
         except Exception as exc:  # telemetry must never break a validate run
             _append_stderr(result, f"attempt telemetry not written: {exc}")
     _record_history(args.script, result)
@@ -1013,6 +1024,7 @@ def _record_history(script: str, result: dict) -> None:
 
 
 def main():
+    _TIMING["started"] = time.perf_counter()
     args = _build_arg_parser().parse_args()
 
     script_path = os.path.abspath(args.script)
@@ -1089,6 +1101,11 @@ def main():
             _emit(args, result)
             sys.exit(2)
 
+        try:
+            with open(os.path.join(run_dir, "shim_timing.json"), encoding="utf-8") as f:
+                _TIMING.update(json.load(f))
+        except (OSError, ValueError):
+            pass
         result["stdout"] = proc.stdout
         result["stderr"] = proc.stderr
         result["returncode"] = proc.returncode

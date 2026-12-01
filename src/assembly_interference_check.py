@@ -186,4 +186,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    from log import timed_cli
+
+    timed_cli("assembly_interference_check", main)

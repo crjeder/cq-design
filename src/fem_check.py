@@ -588,4 +588,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    from log import timed_cli
+
+    timed_cli("fem_check", main)

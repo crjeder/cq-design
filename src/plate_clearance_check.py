@@ -262,4 +262,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    from log import timed_cli
+
+    timed_cli("plate_clearance_check", main)
