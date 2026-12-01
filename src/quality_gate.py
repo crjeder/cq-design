@@ -68,6 +68,11 @@ PRINT_ONLY_TYPES = frozenset(
         "vertical_feature_below_layer",
         "fin_hint",
         "designed_support",
+        "build_volume_exceeded",
+        "floating_region",
+        "hole_ceiling",
+        "thin_pin",
+        "small_text",
     }
 )
 
@@ -372,8 +377,12 @@ def _analyze_stl(
     clearance_zones: list[dict] | None = None,
     bridge_max_mm: float = 10.0,
     layer_height_mm: float | None = None,
+    limits: dict | None = None,
 ) -> list[dict]:
     """Analyze STL geometry and overhangs using trimesh. Returns issues.
+
+    ``limits`` is `units.printer_limits`' dict; a missing value skips only the check that
+    needs it (build volume, thin pin, small text).
 
     ``rotate`` is the chosen print orientation's `[{axis, angle_deg}, ...]` steps
     (``print_orientation.py``'s `rotate`, same convention as `placement`). The STL is
@@ -583,7 +592,111 @@ def _analyze_stl(
             }
         )
 
+    issues += _printability_issues(tm, bridge_max_mm, layer_height_mm, limits or {})
     return issues
+
+
+def _printability_issues(tm, bridge_max_mm: float, layer_height_mm: float | None, limits: dict):
+    """Build-volume, floating-region, hole-ceiling, thin-pin and small-text findings (#403)."""
+    import mesh_io
+
+    def issue(severity, type_, message, hint, **extra):
+        return {
+            "source": "geometry",
+            "severity": severity,
+            "type": type_,
+            "message": message,
+            "hint": hint,
+            **extra,
+        }
+
+    out = []
+    volume = limits.get("build_volume_mm")
+    if volume:
+        bv = mesh_io.build_volume_metrics(tm, volume)
+        if not bv["fits"]:
+            bed = f"{volume['x']:g} x {volume['y']:g} x {volume['z']:g}"
+            ext = " x ".join(f"{e:g}" for e in bv["extent_mm"])
+            out.append(
+                issue(
+                    "error",
+                    "build_volume_exceeded",
+                    f"Part {ext} mm exceeds the {bed} mm build volume on {bv['axis']}, at "
+                    f"{bv['location_xyz_mm']}",
+                    "Scale it down, reorient it, or split the part.",
+                    axis=bv["axis"],
+                    extent_mm=bv["extent_mm"],
+                    build_volume_mm=volume,
+                    location_xyz_mm=bv["location_xyz_mm"],
+                )
+            )
+
+    fl = mesh_io.floating_regions(tm, layer_height_mm or 0.2)
+    if fl["count"]:
+        out.append(
+            issue(
+                "warning",
+                "floating_region",
+                f"{fl['count']} region(s), {fl['area_mm2']:.1f} mm2, would print on air "
+                f"(downward face with nothing beneath), e.g. at {fl['locations_xyz_mm'][0]}",
+                "Connect the region to the part below, add a support column, or reorient.",
+                region_count=fl["count"],
+                area_mm2=fl["area_mm2"],
+                locations_xyz_mm=fl["locations_xyz_mm"],
+            )
+        )
+
+    for c in mesh_io.hole_ceilings(tm)[:1]:
+        wide = c["diameter_mm"] > bridge_max_mm
+        out.append(
+            issue(
+                "warning" if wide else "info",
+                "hole_ceiling",
+                f"Flat ceiling of a {c['diameter_mm']:g} mm blind hole at "
+                f"{c['location_xyz_mm']} prints as an unsupported bridge",
+                "Make the top a teardrop or chamfer, or add a one-layer sacrificial bridge.",
+                diameter_mm=c["diameter_mm"],
+                area_mm2=c["area_mm2"],
+                location_xyz_mm=c["location_xyz_mm"],
+            )
+        )
+
+    lw = limits.get("line_width_mm") or limits.get("profile_nozzle_mm")
+    if lw:
+        pins = mesh_io.thin_pins(tm, lw)
+        if pins["count"]:
+            out.append(
+                issue(
+                    "warning",
+                    "thin_pin",
+                    f"{pins['count']} free-standing pin(s) as thin as {pins['min_width_mm']:g} mm "
+                    f"(line width {lw:g} mm), e.g. at {pins['locations_xyz_mm'][0]}",
+                    "Thicken pins to two or more line widths; thinner prints perimeters only.",
+                    pin_count=pins["count"],
+                    min_width_mm=pins["min_width_mm"],
+                    line_width_mm=lw,
+                    locations_xyz_mm=pins["locations_xyz_mm"],
+                )
+            )
+
+    nozzle = limits.get("nozzle_mm")
+    if nozzle:
+        txt = mesh_io.thin_strokes(tm, nozzle)
+        if txt["cluster_count"]:
+            out.append(
+                issue(
+                    "warning",
+                    "small_text",
+                    f"Text strokes as narrow as {txt['min_stroke_mm']:g} mm (nozzle "
+                    f"{nozzle:g} mm), e.g. at {txt['locations_xyz_mm'][0]}",
+                    "Enlarge the font or stroke width to at least one nozzle diameter.",
+                    cluster_count=txt["cluster_count"],
+                    min_stroke_mm=txt["min_stroke_mm"],
+                    nozzle_mm=nozzle,
+                    locations_xyz_mm=txt["locations_xyz_mm"],
+                )
+            )
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1484,6 +1597,9 @@ def run_gate(
     overhang_deg = plan.get("constraints", {}).get("overhang_max_deg", 45)
     bridge_max_mm = plan.get("constraints", {}).get("bridge_max_mm", 10.0)
     layer_height = _layer_height_mm(plan, plan_path)
+    from units import printer_limits
+
+    limits = printer_limits(plan, plan_path)
     cad = plan.get("design_intent") == "cad"
     fin_hints = plan.get("constraints", {}).get("fin_hints", True) and not cad
     from units import union_entries
@@ -1530,7 +1646,7 @@ def run_gate(
                 rotate = ((orients.get(uid) if multi else orientation) or {}).get("rotate")
                 clearance_zones = _clearance_opening_zones(plan, part, rotate) if part else []
                 stl_issues = _analyze_stl(
-                    stl, overhang_deg, rotate, clearance_zones, bridge_max_mm, layer_height
+                    stl, overhang_deg, rotate, clearance_zones, bridge_max_mm, layer_height, limits
                 )
                 if fin_hints and any(
                     i["type"] == "overhang_exceeded" and i["severity"] == "warning"
