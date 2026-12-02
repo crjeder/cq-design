@@ -3,8 +3,9 @@
     python documentation/watch_related.py [days=7]
 
 1. Per watchlist repo: commit count, releases, and how many commit titles match KEYWORDS.
-2. Discovery: GitHub repo search for CAD + AI/LLM/MCP/skill/agent repos pushed in the
-   window and not yet mentioned anywhere in related_projects.md.
+2. Discovery: GitHub repo search for code-CAD / 3D-printing + AI repos pushed in the
+   window and not yet mentioned anywhere in related_projects.md; AEC, 2D-drafting and
+   proprietary-CAD repos are dropped, the rest ranked by domain-term hits, then stars.
 Both results are written between the watch:start / watch:end markers in the doc.
 """
 
@@ -12,6 +13,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -24,9 +26,24 @@ KEYWORDS = re.compile(
     r"token|clarif|multi.?color|slicer|printab",
     re.I,
 )
-# Discovery: "cad <word>" for each word, plus the exact phrase.
-SEARCHES = [f"cad {w}" for w in ("ai", "llm", "mcp", "skill", "agent")] + ['"text-to-cad"']
-CAD_WORD = re.compile(r"(?<![a-z])cad(?![a-z])", re.I)
+# Discovery: our kernels / formats / domain, each paired with an AI word.
+SEARCHES = [
+    f"{k} {w}"
+    for k in ("cadquery", "build123d", "openscad", "opencascade", "cad", '"3d print"')
+    for w in ("ai", "llm", "agent", "mcp", "skill")
+] + ['"text-to-cad"', '"code-cad"', '"text to cad"']
+# A hit must be about solid code-CAD or printing (the search also matches "caddy")...
+DOMAIN = re.compile(
+    r"cadquery|build123d|openscad|opencascade|\bocct?\b|b-?rep|\bstep\b|\bstl\b|\b3mf\b|"
+    r"3d.?print|printab|slicer|\bfdm\b|parametric|mechanical|\bcad\b|text.to.cad|code.cad",
+    re.I,
+)
+# ...and not about buildings, 2D drafting or a proprietary CAD bridge (rated None before).
+EXCLUDE = re.compile(
+    r"\bbim\b|\bifc\b|revit|architectural|floor.?plans?\b|\baec\b|\bdwg\b|autocad|"
+    r"sketchup|solidworks|fusion.?360|rhino",
+    re.I,
+)
 MIN_STARS = 3
 MAX_CANDIDATES = 40
 MARK = re.compile(r"(<!-- watch:start -->).*?(<!-- watch:end -->)", re.S)
@@ -69,19 +86,21 @@ for repo in dict.fromkeys(watchlist(text)):
 known = {m.lower() for m in re.findall(r"github\.com/([\w.-]+/[\w.-]+)", MARK.sub("", text))}
 found = {}
 for q in SEARCHES:
+    time.sleep(2.1)  # search API allows 30 requests / minute
     query = quote(f"{q} in:name,description,topics pushed:>={since[:10]} stars:>={MIN_STARS}")
-    res = gh(f"search/repositories?q={query}&sort=stars&per_page=30", paginate=False)
+    res = gh(f"search/repositories?q={query}&sort=updated&per_page=50", paginate=False)
     for r in res["items"] if isinstance(res, dict) else []:
         blob = f"{r['full_name']} {r['description']} {' '.join(r['topics'])}"
-        # the search matches substrings ("caddy"); require cad as a word
-        if r["full_name"].lower() not in known and not r["fork"] and CAD_WORD.search(blob):
-            found[r["full_name"]] = r
-cands = sorted(found.values(), key=lambda r: -r["stargazers_count"])[:MAX_CANDIDATES]
-disc = ["", "| Repository | Stars | Pushed | Description |", "|---|---|---|---|"]
-for r in cands:
+        terms = {re.sub(r"\W", "", m.lower()) for m in DOMAIN.findall(blob)}  # b-rep = brep
+        if r["full_name"].lower() in known or r["fork"] or not terms or EXCLUDE.search(blob):
+            continue
+        found[r["full_name"]] = (r, terms)
+cands = sorted(found.values(), key=lambda x: (-len(x[1]), -x[0]["stargazers_count"]))
+disc = ["", "| Repository | Stars | Pushed | Matched | Description |", "|---|---|---|---|---|"]
+for r, terms in cands[:MAX_CANDIDATES]:
     disc.append(
         f"| [{r['full_name']}]({r['html_url']}) | {r['stargazers_count']} "
-        f"| {r['pushed_at'][:10]} | {cell(r['description'])} |"
+        f"| {r['pushed_at'][:10]} | {', '.join(sorted(terms))} | {cell(r['description'])} |"
     )
 
 block = "\n".join(
