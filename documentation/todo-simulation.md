@@ -17,7 +17,7 @@ a footprint-radius node selection around a declared interface -- a mis-declared
 anchor currently produces a confident wrong number (see `fem-stress-advisor` design.md
 risk list)
 
-fem: calculate required wall thickness step 1: global, step 2: regional (open question: how to do? slicer vs model)
+fem: calculate required wall thickness, step 2 (regional; open question: how to do? slicer vs model). Step 1 (global, whole wall loops) is `fem_check.py --required-thickness`.
 
 fem: more infill only for compression load. infill direction = load direction see: https://filamentfeed.com/article/designing-for-strength-3d-prints-june-2026
 

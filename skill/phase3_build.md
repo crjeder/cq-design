@@ -237,7 +237,7 @@ The advisor solves only the part's wall-thickness shell, not its full solid volu
 `--mesh-size` as a fraction of *that* thickness (a starting point, not a rule -- there is
 no derived default); a mesh size comparable to or larger than
 the shell thickness risks too few elements through the wall to resolve at all (a singular
-or near-singular solve). Read the result:
+or near-singular solve). To ask how thick the wall must be, add `--required-thickness` (2-8 re-solves; opt-in): it reports the smallest whole number of wall loops that passes at the material's safety factor, treating the part as an empty hull. A `solid_insufficient` verdict means wall thickness alone cannot meet the load case. Read the result:
 
 - **`status: "skipped"`** -- report the reason and move on; nothing else in the loop
   changes. This is the common case for most load-bearing parts (no researched mass, or

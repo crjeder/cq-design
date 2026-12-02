@@ -418,3 +418,59 @@ def test_concentration_ratio_and_hint_present(box_step):
         assert "fillet" in result["hint"] or "chamfer" in result["hint"]
     else:
         assert "thicken" in result["hint"] or "orient" in result["hint"]
+
+
+# ---- required-thickness search (stubbed solve, no gmsh/skfem needed) ----
+
+
+def _stub_solve(k, scale, extent=20.0, calls=None):
+    """fi_p99(t) = scale * t**-k for one candidate; mimics _solve_hull's return."""
+
+    def solve(t):
+        if calls is not None:
+            calls.append(t)
+        fi = round(scale * t**-k, 4)
+        return {
+            "min_extent_mm": extent,
+            "candidates": [
+                {"idx": 0, "normal": [0, 0, 1], "fi_p99": fi + 1.0},
+                {"idx": 1, "normal": [1, 0, 0], "fi_p99": fi},
+            ],
+        }
+
+    return solve
+
+
+def test_search_floor_governs_runs_one_solve():
+    calls: list[float] = []
+    out = fem_check.search_required_thickness(_stub_solve(2, 0.1, calls=calls), 0.4, 1.2, 2.0)
+    assert out["verdict"] == "floor_governs"
+    assert out["t_req_mm"] == 1.2 and out["wall_loops"] == 3
+    assert len(calls) == 1
+    assert out["governing_candidate"]["idx"] == 1
+
+
+def test_search_thicken_finds_smallest_passing_loop_count():
+    # fi = 4 * t^-2 -> passes (<= 0.5) at t >= 2.83 mm -> 8 loops of 0.4 (3.2 mm)
+    out = fem_check.search_required_thickness(_stub_solve(2, 4.0), 0.4, 1.2, 2.0)
+    assert out["verdict"] == "thicken"
+    assert out["wall_loops"] == 8 and out["t_req_mm"] == 3.2
+    assert out["converged"] is True
+    passing = [r for r in out["solves"] if r["passes"]]
+    assert min(r["loops"] for r in passing) == 8
+    assert all(r["loops"] < 8 for r in out["solves"] if not r["passes"])
+    assert len(out["solves"]) <= fem_check.MAX_SEARCH_SOLVES
+
+
+def test_search_solid_insufficient():
+    out = fem_check.search_required_thickness(_stub_solve(0.1, 50.0), 0.4, 1.2, 2.0)
+    assert out["verdict"] == "solid_insufficient"
+    assert out["t_req_mm"] is None
+
+
+def test_search_skip_names_thickness():
+    def solve(t):
+        return {"status": "skipped", "reason": f"gmsh meshing failed at {t:g} mm: x"}
+
+    out = fem_check.search_required_thickness(solve, 0.4, 1.2, 2.0)
+    assert out["status"] == "skipped" and "1.2 mm" in out["reason"]
