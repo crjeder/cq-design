@@ -173,7 +173,7 @@ def test_builder_cli_prints_agent_model(tmp_path, monkeypatch, capsys):
 
 
 def test_every_eval_case_renders_without_placeholders(tmp_path):
-    for case in sorted(p for p in CASES.iterdir() if p.is_dir()):
+    for case in sorted(p for p in CASES.iterdir() if (p / "BUILD_PLAN.json").is_file()):
         plan = json.loads((case / "BUILD_PLAN.json").read_text(encoding="utf-8"))
         for part in plan["parts"]:
             text, _ = rp.render_builder(plan, part, None, None)

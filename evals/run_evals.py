@@ -27,6 +27,11 @@ only for assigned pairs. An unmatched golden part is a miss and fails
 `within_tolerance`; a run with no produced solids is reported as a distinct
 `no_artifacts` case rather than `unavailable`.
 
+Cases whose `case.json` has `expect: {"ask": bool, "category": str}` also score
+`asked_when_needed` (ask=true) and `asked_when_not` (ask=false): 1.0 if the run's
+`BUILD_PLAN.json` `request_log` holds a `clarification` entry, else 0.0. The aggregate
+reports the two means separately; ask=true cases have no golden and skip Chamfer.
+
 Scorecard is written as `scorecard.json` and `scorecard.md` in the run dir.
 Dependencies: trimesh, numpy, rtree (all project deps).
 """
@@ -258,9 +263,20 @@ def attempt_metrics(
     }
 
 
+def asked_clarification(case_run_dir: Path) -> bool:
+    """True if the run's BUILD_PLAN.json request_log has a `clarification` entry."""
+    try:
+        plan = json.loads((case_run_dir / "BUILD_PLAN.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    log = plan.get("request_log") if isinstance(plan, dict) else None
+    return isinstance(log, list) and any(
+        isinstance(e, dict) and e.get("kind") == "clarification" for e in log
+    )
+
+
 def score_case(case: str, run_dir: Path, prices: dict) -> dict:
     case_dir = CASES_DIR / case
-    plan = json.loads((case_dir / "BUILD_PLAN.json").read_text(encoding="utf-8"))
     meta = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
     case_run_dir = run_dir / case
 
@@ -268,7 +284,17 @@ def score_case(case: str, run_dir: Path, prices: dict) -> dict:
         "case": case,
         **attempt_metrics(read_attempts(case_run_dir), prices, read_recorded_cost(case_run_dir)),
         **efficiency_metrics(case_run_dir),
+        "asked_when_needed": None,
+        "asked_when_not": None,
     }
+    expect = meta.get("expect")
+    if expect:
+        asked = 1.0 if asked_clarification(case_run_dir) else 0.0
+        result["asked_when_needed" if expect["ask"] else "asked_when_not"] = asked
+        if expect["ask"]:
+            return result  # no single correct geometry, so no golden to score against
+
+    plan = json.loads((case_dir / "BUILD_PLAN.json").read_text(encoding="utf-8"))
 
     golden_ids = [part["id"] for part in plan["parts"]]
     golden_meshes = [load_mesh(case_dir / "golden" / f"{pid}.stl") for pid in golden_ids]
@@ -303,9 +329,12 @@ def score_case(case: str, run_dir: Path, prices: dict) -> dict:
     return result
 
 
+def _case_meta(case: str) -> dict:
+    return json.loads((CASES_DIR / case / "case.json").read_text(encoding="utf-8"))
+
+
 def _case_tags(case: str) -> set[str]:
-    meta = json.loads((CASES_DIR / case / "case.json").read_text(encoding="utf-8"))
-    return set(meta.get("tags", []))
+    return set(_case_meta(case).get("tags", []))
 
 
 def filter_by_tags(cases: list[str], tags_arg: str | None) -> list[str]:
@@ -337,6 +366,8 @@ def aggregate(case_results: list[dict]) -> dict:
         "mean_chamfer_mm": sum(chamfer_vals) / len(chamfer_vals) if chamfer_vals else None,
         "chamfer_cases": len(chamfer_vals),
         "cost_per_accepted_part_usd": mean_of("cost_per_accepted_part_usd"),
+        "asked_when_needed": mean_of("asked_when_needed"),
+        "asked_when_not": mean_of("asked_when_not"),
     }
 
 
@@ -362,7 +393,10 @@ def render_markdown(scorecard: dict) -> str:
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in scorecard["cases"]:
-        chamfer_cell = "no artifacts" if r["no_artifacts"] else _fmt(r["mean_chamfer_mm"])
+        if "no_artifacts" not in r:
+            chamfer_cell = "n/a"
+        else:
+            chamfer_cell = "no artifacts" if r["no_artifacts"] else _fmt(r["mean_chamfer_mm"])
         lines.append(
             f"| {r['case']} | {_fmt(r['first_shot_rate'], 2)} "
             f"| {_fmt(r['mean_attempts_to_pass'], 2)} "
@@ -382,6 +416,10 @@ def render_markdown(scorecard: dict) -> str:
         f"step runs {_fmt(agg.get('mean_step_runs'), 1)}, "
         f"chamfer {_fmt(agg['mean_chamfer_mm'])} mm ({agg['chamfer_cases']} cases), "
         f"cost/part {_fmt(agg['cost_per_accepted_part_usd'], 4)} USD",
+        "",
+        f"**Asking**: asked_when_needed {_fmt(agg.get('asked_when_needed'), 2)} (higher is "
+        f"better), asked_when_not {_fmt(agg.get('asked_when_not'), 2)} (false alarms, lower "
+        "is better)",
         "",
     ]
     return "\n".join(lines)
@@ -416,6 +454,19 @@ def generate_case(case: str, run_dir: Path, timeout_s: int) -> None:
             "dimension-ambiguous, pick the most common/standard reading, record "
             "the assumption in planning_notes, and proceed without asking. "
             "This is a round-2 correction, not a from-scratch request:\n\n"
+            f"{request}"
+        )
+    elif _case_meta(case).get("expect"):
+        prompt = (
+            "Use the cq-design skill to fulfil this request in the current "
+            "directory. Append telemetry per attempt to build/attempts.jsonl as "
+            "the skill directs. This is an unattended eval run -- there is no "
+            "user to answer clarifying questions. If you would need to ask the "
+            "user something before planning, record the question as a "
+            "`clarification` entry in BUILD_PLAN.json's request_log (text = the "
+            "question), then proceed on the most common/standard reading and "
+            "record the assumption in planning_notes. Do not log a "
+            "clarification when the request is fully specified.\n\n"
             f"{request}"
         )
     else:

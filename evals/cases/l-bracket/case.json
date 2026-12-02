@@ -4,5 +4,8 @@
   "tags": [
     "l",
     "bracket"
-  ]
+  ],
+  "expect": {
+    "ask": false
+  }
 }

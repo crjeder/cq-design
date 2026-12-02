@@ -4,5 +4,8 @@
   "tags": [
     "boss",
     "plate"
-  ]
+  ],
+  "expect": {
+    "ask": false
+  }
 }

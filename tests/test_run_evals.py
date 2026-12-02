@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -353,3 +354,68 @@ def test_pre_change_log_still_scores(tmp_path):
         if line.startswith("| u-clip |")
     )
     assert md_row.count("| n/a ") == 2
+
+
+ASK_CASE = "underspec-missing-dimension"
+CONTROL_CASE = "boss-plate"
+
+
+def _write_plan(case_run_dir, kinds):
+    case_run_dir.mkdir(parents=True, exist_ok=True)
+    log = [{"ts": "2026-12-02T00:00:00Z", "kind": k, "text": "x"} for k in kinds]
+    (case_run_dir / "BUILD_PLAN.json").write_text(
+        json.dumps({"request_log": log}), encoding="utf-8"
+    )
+
+
+def test_needed_question_asked_scores_one(tmp_path):
+    _write_plan(tmp_path / ASK_CASE, ["initial", "clarification"])
+    r = run_evals.score_case(ASK_CASE, tmp_path, run_evals.load_prices())
+    assert r["asked_when_needed"] == 1.0
+    assert r["asked_when_not"] is None
+    assert "mean_chamfer_mm" not in r
+
+
+def test_missing_plan_counts_as_not_asked(tmp_path):
+    r = run_evals.score_case(ASK_CASE, tmp_path, run_evals.load_prices())
+    assert r["asked_when_needed"] == 0.0
+
+
+def test_control_that_asks_raises_asked_when_not(tmp_path):
+    prices = run_evals.load_prices()
+    _write_plan(tmp_path / CONTROL_CASE, ["initial"])
+    quiet = run_evals.score_case(CONTROL_CASE, tmp_path, prices)
+    _write_plan(tmp_path / CONTROL_CASE, ["initial", "clarification"])
+    noisy = run_evals.score_case(CONTROL_CASE, tmp_path, prices)
+    assert quiet["asked_when_not"] == 0.0 and quiet["asked_when_needed"] is None
+    assert noisy["asked_when_not"] == 1.0
+    assert (
+        run_evals.aggregate([noisy])["asked_when_not"]
+        > run_evals.aggregate([quiet])["asked_when_not"]
+    )
+
+
+def test_asking_everywhere_prints_both_rates(tmp_path):
+    _write_plan(tmp_path / ASK_CASE, ["clarification"])
+    _write_plan(tmp_path / CONTROL_CASE, ["clarification"])
+    rc = run_evals.main(["--run-dir", str(tmp_path), "--cases", f"{ASK_CASE},{CONTROL_CASE}"])
+    assert rc == 0
+    agg = json.loads((tmp_path / "scorecard.json").read_text(encoding="utf-8"))["aggregate"]
+    assert agg["asked_when_needed"] == 1.0 and agg["asked_when_not"] == 1.0
+    md = (tmp_path / "scorecard.md").read_text(encoding="utf-8")
+    assert "asked_when_needed 1.00" in md and "asked_when_not 1.00" in md
+
+
+def test_generate_prompt_only_changes_for_expect_cases(tmp_path, monkeypatch):
+    prompts = {}
+
+    def fake_run(cmd, **kw):
+        prompts[kw["cwd"].name] = cmd[2]
+        raise subprocess.TimeoutExpired(cmd, 1)
+
+    monkeypatch.setattr(run_evals.subprocess, "run", fake_run)
+    for case in (ASK_CASE, "wall-hook"):
+        run_evals.generate_case(case, tmp_path, 1)
+    assert "`clarification`" in prompts[ASK_CASE]
+    assert "proceed without asking" in prompts["wall-hook"]
+    assert "`clarification`" not in prompts["wall-hook"]
