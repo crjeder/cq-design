@@ -17,6 +17,7 @@ file (AEC, 2D drafting and proprietary-CAD bridges dropped; ranked by domain-ter
 writes both results between the `watch:` markers below (overwritten on each run). Rate a candidate by
 adding it to the Projects table, which also keeps it out of the next run.
 
+<!-- watch:start -->
 | Project | Why watch | Activity (2026-12-02) |
 |---------|-----------|-----------------------|
 | [w1ne/kernelCAD-web](https://github.com/w1ne/kernelCAD-web) | Agent-native CAD with deterministic validation before visual review; may ship STEP vendor-hardware import or validation checks we lack | ~290 commits in 7 days (next: materializr, anvilate at ~46) |
@@ -115,18 +116,6 @@ adding it to the Projects table, which also keeps it out of the next run.
 | [Adam-CAD/CADAM](https://github.com/Adam-CAD/CADAM) | Local-first, UI web app with live parametric sliders. | 1 commits in 30 days |
 | [pfrankov/slicer-copilot](https://github.com/pfrankov/slicer-copilot) | Node CLI: an LLM proposes slicer-setting changes for a Bambu `.3mf` project, geometry untouched | 1 commits in 30 days |
 | [Text-to-CadQuery/Text-to-CadQuery](https://github.com/Text-to-CadQuery/Text-to-CadQuery) | Data annotation, model training, inference, and evaluation pipelines for CadQuery-based text-to-CAD. | 1 commits in 30 days |
-
-<!-- watch:start -->
-### Weekly check (2026-12-02, last 30 days)
-
-| Repository | Commits | Keyword hits | Releases |
-|---|---|---|---|
-| [w1ne/kernelCAD-web](https://github.com/w1ne/kernelCAD-web) | 1890 | 228 | - |
-
-### New candidate repositories (2026-12-02, not yet listed in this file)
-
-| Repository | Stars | Pushed | Matched | Description |
-|---|---|---|---|---|
 | [Tomsabay/abaqus_agent](https://github.com/Tomsabay/abaqus_agent) | 31 | 2026-12-02 | cad, mechanical, step | AI-driven Abaqus workbench: describe a model in a spec, get a real solved one back. Every capability is backed by a chec |
 | [bimwright/ipt-mcp](https://github.com/bimwright/ipt-mcp) | 29 | 2026-12-02 | cad, mechanical, parametric | Local .NET MCP gateway for Autodesk Inventor 2022-2027 - parametric parts, assemblies, native drawings, sheet metal, iLo |
 | [eliasaronson/lobole](https://github.com/eliasaronson/lobole) | 16 | 2026-12-01 | cad, opencascade, parametric | Parametric 3D CAD with assemblies, drawings, FEM and CAM, scriptable from Python and agents over MCP. |
