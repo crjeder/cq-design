@@ -20,56 +20,56 @@ file and writes both results between the `watch:` markers below (overwritten on 
 | [w1ne/kernelCAD-web](https://github.com/w1ne/kernelCAD-web) | Agent-native CAD with deterministic validation before visual review; may ship STEP vendor-hardware import or validation checks we lack | ~290 commits in 7 days (next: materializr, anvilate at ~46) |
 
 <!-- watch:start -->
-### Weekly check (2026-12-02, last 7 days)
+### Weekly check (2026-12-02, last 30 days)
 
 | Repository | Commits | Keyword hits | Releases |
 |---|---|---|---|
-| [w1ne/kernelCAD-web](https://github.com/w1ne/kernelCAD-web) | 282 | 37 | - |
+| [w1ne/kernelCAD-web](https://github.com/w1ne/kernelCAD-web) | 1892 | 228 | - |
 
 ### New candidate repositories (2026-12-02, not yet listed in this file)
 
 | Repository | Stars | Pushed | Description |
 |---|---|---|---|
 | [pascalorg/editor](https://github.com/pascalorg/editor) | 25948 | 2026-12-02 | Open-source 3D architecture software for AECO, scan-to-BIM. Agent-friendly, browser-first, MCP, CLI. |
-| [tangency-labs/solidcraft](https://github.com/tangency-labs/solidcraft) | 19600 | 2026-12-02 | SolidCraft: an open-source parametric 3D CAD application built in pure Rust. Desktop, web, and automation through MCP. |
-| [Sandflow-ai/sand3d](https://github.com/Sandflow-ai/sand3d) | 2458 | 2026-12-02 | 3D modeling in Python, built for LLMs. |
+| [tangency-labs/solidcraft](https://github.com/tangency-labs/solidcraft) | 19608 | 2026-12-02 | SolidCraft: an open-source parametric 3D CAD application built in pure Rust. Desktop, web, and automation through MCP. |
+| [Sandflow-ai/sand3d](https://github.com/Sandflow-ai/sand3d) | 2461 | 2026-12-02 | 3D modeling in Python, built for LLMs. |
+| [autonomous-ai/Personal-AI-Computer](https://github.com/autonomous-ai/Personal-AI-Computer) | 1620 | 2026-11-05 | Open-source AI computer builds, from 2-GPU desktops to 8-GPU servers: CAD, BOM, BIOS and build guides. Get the case kit  |
 | [autonomous-ai/openharness](https://github.com/autonomous-ai/openharness) | 1563 | 2026-12-02 | The ultimate harness for coding agents and beyond. All your agents. All your machines. One command center. Start with co |
 | [datadrivenconstruction/OpenConstructionERP](https://github.com/datadrivenconstruction/OpenConstructionERP) | 1544 | 2026-12-02 | Open-source construction ERP - BOQ, PDF/CAD/BIM takeoff, AI cost matching, 293 guided cases. 120,000+ priced positions,  |
 | [KitionAI/kition](https://github.com/KitionAI/kition) | 751 | 2026-12-02 | Kition: the open pro suite for AI. 16 professional editors in one desktop workspace, edited by you and your agent |
+| [datadrivenconstruction/cad2data-Revit-IFC-DWG](https://github.com/datadrivenconstruction/cad2data-Revit-IFC-DWG) | 570 | 2026-12-02 | DDC Converters 2.0: RVT/RFA to GLB, IFC4 and JSONL; IFC to Excel; DWG to Excel, DXF and SVG. Offline CLI and desktop app |
+| [microsoft/Resource2Skill](https://github.com/microsoft/Resource2Skill) | 567 | 2026-12-02 | A general framework for distilling human-created multimodal resources into reusable, executable skills that AI agents ca |
+| [OpenGeometry-io/OpenGeometry](https://github.com/OpenGeometry-io/OpenGeometry) | 563 | 2026-11-20 | Geometry CAD Kernel for Humans and AI Agents |
 | [google/three-live](https://github.com/google/three-live) | 545 | 2026-11-28 | AI-first Native 3D, CAD & spatial computing. Runtime and JIT compiler for Android (Filament & Jetpack XR), iOS/visionOS  |
-| [LunarWerxs/SageThumbs-2k](https://github.com/LunarWerxs/SageThumbs-2k) | 474 | 2026-12-01 | Windows 11 shell extension (Rust): Explorer thumbnails for 366 file types Windows can't show, including camera RAW, PSD, |
+| [LunarWerxs/SageThumbs-2k](https://github.com/LunarWerxs/SageThumbs-2k) | 477 | 2026-12-01 | Windows 11 shell extension (Rust): Explorer thumbnails for 366 file types Windows can't show, including camera RAW, PSD, |
+| [U-C4N/Autocad-MCP](https://github.com/U-C4N/Autocad-MCP) | 447 | 2026-11-06 | AutoCAD MCP server for AI agents (Claude, Cursor, any MCP client): 240+ tools to draw, edit and read DWG/DXF drawings. L |
 | [Haruhi764/OmniCAD-Skill](https://github.com/Haruhi764/OmniCAD-Skill) | 332 | 2026-12-02 | Evidence-driven 2D CAD drafting and QA for editable DXF, AutoCAD DWG, and PDF |
+| [czyt1988/IndustrialSoftwareOfQt](https://github.com/czyt1988/IndustrialSoftwareOfQt) | 271 | 2026-11-07 | 一本讲大型 Qt 工业软件开发实践的开源电子书，五部十二章：工业软件版图与框架选型、Qt 版本与许可、工程结构与模块化架构、性能与稳定性、交付部署、第三方库和 AI 驱动开发。以 FreeCAD、ParaView、QGIS 等项目为案例，配 |
 | [mlightcad/awesome-cad](https://github.com/mlightcad/awesome-cad) | 258 | 2026-11-29 | A curated list of valuable open-source CAD (Computer-Aided Design) software, libraries, and tools, organized by category |
 | [CodingFeng101/CanvasAnvil](https://github.com/CodingFeng101/CanvasAnvil) | 251 | 2026-12-02 | CanvasAnvil is an open source AI diagram maker and flowchart generator - an infinite-canvas diagram editor and self-host |
 | [jasonsutter87/sketchcraft](https://github.com/jasonsutter87/sketchcraft) | 236 | 2026-12-02 | Draw an outline. Pull it up. Open-source push/pull 3D modeler in Rust: desktop app, CLI and MCP server. |
 | [bldrs-ai/Share](https://github.com/bldrs-ai/Share) | 204 | 2026-12-02 | Share is a browser-based BIM & CAD viewer and collaboration platform.  Supports IFC, STEP, STL, OBJ, GLTF |
 | [PhySpace/SimpleCADAPI](https://github.com/PhySpace/SimpleCADAPI) | 204 | 2026-12-02 | An agent-native CAD SDK for language models to create, inspect, and reconstruct complex, editable 3D models. |
 | [lukapiskorec/craftbot](https://github.com/lukapiskorec/craftbot) | 191 | 2026-12-02 | An open toolkit that equips a coding agent to design buildings as executable CAD code. It supplies skills, Python modell |
+| [rtmandreyev/construct](https://github.com/rtmandreyev/construct) | 184 | 2026-11-24 | Persistent, editable objects for AI agents: researched part by part, honest about what is known, and carried into worlds |
 | [chisomobanzi/Serpentine3D](https://github.com/chisomobanzi/Serpentine3D) | 175 | 2026-12-02 | Open-source NURBS surface modeller — a Rhino-style freeform modeller on the OpenCASCADE kernel, with AI-native MCP integ |
 | [andymai/brepjs](https://github.com/andymai/brepjs) | 152 | 2026-12-02 | CAD in TypeScript with exact solids (B-Rep). AI agents can write parts with it and check them on OpenCascade. |
 | [laurent512/opencalque](https://github.com/laurent512/opencalque) | 148 | 2026-12-02 | Open-source 2D architectural editor with a Figma-like interface, a local CLI, and practical workflows for humans and AI  |
 | [andrewbartels1/SolidworksMCP-python](https://github.com/andrewbartels1/SolidworksMCP-python) | 126 | 2026-12-02 | Python MCP server for SolidWorks: lets Claude and other AI agents build parts, assemblies and drawings through the Solid |
+| [Rain-dust/daihua-cad](https://github.com/Rain-dust/daihua-cad) | 126 | 2026-11-06 | 代画匠 Daihua CAD — 面向客户接单代画的 Agent 工具包：CAD skills + 本机 MCP，从客户需求到可编辑 DWG/PDF 交付。MIT. |
+| [laowang-wy/adai-sketchup-skill-mcp](https://github.com/laowang-wy/adai-sketchup-skill-mcp) | 124 | 2026-11-09 | SketchUp MCP + Skill for AI modeling: managed Ruby transactions, geometry readback, source-image review and local edits. |
 | [ChanMeng666/archlang](https://github.com/ChanMeng666/archlang) | 116 | 2026-12-02 | Floor plans as code. Your AI writes ArchLang; the compiler draws a precise, dimensioned plan (SVG, DXF, PDF) and tells i |
 | [Paraxdev/FundaCAD](https://github.com/Paraxdev/FundaCAD) | 102 | 2026-12-02 | Free, open source parametric CAD for 3D printing. Sketch, constrain, model and export STEP, STL or 3MF. Windows, macOS a |
 | [Frank-ZY-Dou/awesome-ai-3d-modeling-robotics](https://github.com/Frank-ZY-Dou/awesome-ai-3d-modeling-robotics) | 101 | 2026-11-27 | Source-linked examples of AI models used for 3D modeling, industrial design and CAD, and robot control, with archived me |
-| [datadrivenconstruction/OpenConstructionDesign](https://github.com/datadrivenconstruction/OpenConstructionDesign) | 98 | 2026-12-02 | Free, open-source CAD-BIM editor in Rust that your AI can drive: drafts with Apply, IFC in/out, MCP, Lua, ERP link. |
-| [springcraft-ai/springrep](https://github.com/springcraft-ai/springrep) | 93 | 2026-12-02 | An exact B-rep geometry kernel in Rust |
+| [datadrivenconstruction/OpenConstructionDesign](https://github.com/datadrivenconstruction/OpenConstructionDesign) | 100 | 2026-12-02 | Free, open-source CAD-BIM editor in Rust that your AI can drive: drafts with Apply, IFC in/out, MCP, Lua, ERP link. |
+| [Kemerd/claude-hardware-in-the-loop](https://github.com/Kemerd/claude-hardware-in-the-loop) | 100 | 2026-11-18 | Agent-driven hardware-in-the-loop engineering method: Claude Code skill, swarm orchestration, generator-first KiCad PCB  |
+| [Mhrnqaruni/ai-agent-skill-architectural-concept-design](https://github.com/Mhrnqaruni/ai-agent-skill-architectural-concept-design) | 98 | 2026-11-08 | Agent skill for Claude Code, Codex and other agents: turns a building brief into a checked concept design with CAD drawi |
 | [fyjgtddco/DSH-SW-and-CAD](https://github.com/fyjgtddco/DSH-SW-and-CAD) | 89 | 2026-11-30 | 将你的DeepSeek Harenss变成一个专业级的从设计方案到建模到仿真的工程Agent，并且完全免费。                        Turn your DeepSeek Harness into a professi |
 | [nilres/OpenECraft](https://github.com/nilres/OpenECraft) | 84 | 2026-12-02 | Open source electrical CAE editor in Rust: schematics, reports and panel layout in 3D, for desktop and web |
 | [zinin/sketchup-mcp2](https://github.com/zinin/sketchup-mcp2) | 83 | 2026-11-26 | MCP Server for SketchUp |
 | [Students-of-Local/smoothstone](https://github.com/Students-of-Local/smoothstone) | 83 | 2026-11-26 | A skill and CLI that lets small local models like LFM3-1.7B make 3D printable parts, from words or a picture, even throu |
 | [jiangjin1999/awesome-multimodal-agentic-coding](https://github.com/jiangjin1999/awesome-multimodal-agentic-coding) | 72 | 2026-12-02 | A curated list of 640+ papers and tools on multimodal coding agents: visual feedback → models as tools → bridging digita |
 | [orca-zhang/filens](https://github.com/orca-zhang/filens) | 69 | 2026-12-02 | 📄 Office / PDF / iWork / CAD / 3D / RAW / 360° 🔒 Browser-local preview & conversion 🤖 Agent CLI with OCR, structured tex |
-| [vanyu0710/Varen-AI-CAD](https://github.com/vanyu0710/Varen-AI-CAD) | 67 | 2026-12-02 | AI CAD 建模 Agent：一句话需求进来，调研、提问、出 BOM，逐件完成真实 CAD 建模并导出装配 STEP（参数化 BRep，不是图片或网格）；几何与碰撞检查不过关就不交付。Windows 封闭 Beta。An AI CAD m |
-| [gudo7208/awesome-ai4cad](https://github.com/gudo7208/awesome-ai4cad) | 66 | 2026-12-02 | Survey & curated paper list: AI meets CAD — 700+ papers across generation, understanding, optimization, and manufacturin |
-| [jeremylongshore/cad-ai-agent](https://github.com/jeremylongshore/cad-ai-agent) | 61 | 2026-12-02 | Drawing intelligence for AEC: analyze and safely edit DXF or vector PDF; DWG requires the optional ODA File Converter. M |
-| [hjbaard/SolidWorks-MCP](https://github.com/hjbaard/SolidWorks-MCP) | 58 | 2026-11-28 | MCP server that lets AI agents build, measure and verify parametric parts and assemblies in a running SolidWorks (Window |
-| [selun3/solidcraft-rover](https://github.com/selun3/solidcraft-rover) | 57 | 2026-11-26 | Scientific rover built through SolidCraft MCP: editable CAD, website and splash artwork, videos, and a reproducible perf |
-| [HelpFreedom/Datum](https://github.com/HelpFreedom/Datum) | 55 | 2026-11-27 | Инженерный ИИ-редактор: детали, сборки, механизмы и расчёты ведёт ИИ-агент (Claude Code), человек направляет · AI-first  |
-| [Milkdomeda/ai-mechanical-3dcad-design-agent](https://github.com/Milkdomeda/ai-mechanical-3dcad-design-agent) | 55 | 2026-12-02 | The mechanical CAD generation agent capable for recording and learning your own design skill and product features, it ca |
-| [laszapens/Atta](https://github.com/laszapens/Atta) | 52 | 2026-12-02 | Parametric CAD kernel for LLMs: spec-driven geometry, measured facts, three-state verification, Blender-backed delivery |
-| [dwnmf/KOMPAS-3D-MCP-bin](https://github.com/dwnmf/KOMPAS-3D-MCP-bin) | 50 | 2026-11-25 | Ready-to-use Windows client for connecting KOMPAS-3D to MCP. |
-| [frankhommers/autodesk-fusion-mcp](https://github.com/frankhommers/autodesk-fusion-mcp) | 44 | 2026-11-29 | MCP server that runs inside Autodesk Fusion (formerly Autodesk Fusion 360) as an add-in, letting AI agents drive your CA |
 <!-- watch:end -->
 
 ## Projects
