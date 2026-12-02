@@ -26,25 +26,32 @@ KEYWORDS = re.compile(
     r"token|clarif|multi.?color|slicer|printab",
     re.I,
 )
-# Discovery: our kernels / formats / domain, each paired with an AI word.
-SEARCHES = [
-    f"{k} {w}"
-    for k in ("cadquery", "build123d", "openscad", "opencascade", "cad", '"3d print"')
-    for w in ("ai", "llm", "agent", "mcp", "skill")
-] + ['"text-to-cad"', '"code-cad"', '"text to cad"']
+# Discovery: (query, min stars). Kernel / print + an AI word is rare enough to take 0-star
+# repos (most new projects are); generic "cad" and bare kernel / printing words need stars.
+KERNELS = ("cadquery", "build123d", "openscad", "opencascade")
+AI = ("ai", "llm", "agent", "mcp", "skill", "claude")
+SEARCHES = (
+    [(f"{k} {w}", 0) for k in KERNELS for w in AI]
+    + [(f'"3d print" {w}', 0) for w in AI]
+    + [(f"cad {w}", 3) for w in AI]
+    + [(k, 3) for k in KERNELS]
+    + [(q, 3) for q in ("printability", "fdm", "infill")]
+    + [(q, 0) for q in ('"text-to-cad"', '"code-cad"', '"text to cad"', '"feature recognition"')]
+)
 # A hit must be about solid code-CAD or printing (the search also matches "caddy")...
 DOMAIN = re.compile(
     r"cadquery|build123d|openscad|opencascade|\bocct?\b|b-?rep|\bstep\b|\bstl\b|\b3mf\b|"
     r"3d.?print|printab|slicer|\bfdm\b|parametric|mechanical|\bcad\b|text.to.cad|code.cad",
     re.I,
 )
-# ...and not about buildings, 2D drafting or a proprietary CAD bridge (rated None before).
+# ...and not about buildings, 2D drafting or a proprietary CAD bridge (rated None before),
+# unless it names a kernel we use (a build123d agent whose output "drops into SolidWorks").
 EXCLUDE = re.compile(
     r"\bbim\b|\bifc\b|revit|architectural|floor.?plans?\b|\baec\b|\bdwg\b|autocad|"
     r"sketchup|solidworks|fusion.?360|rhino",
     re.I,
 )
-MIN_STARS = 3
+KERNEL = re.compile(r"cadquery|build123d|openscad|opencascade|\bocct?\b|b-?rep|text.to.cad", re.I)
 MAX_CANDIDATES = 40
 MARK = re.compile(r"(<!-- watch:start -->).*?(<!-- watch:end -->)", re.S)
 
@@ -85,14 +92,16 @@ for repo in dict.fromkeys(watchlist(text)):
 
 known = {m.lower() for m in re.findall(r"github\.com/([\w.-]+/[\w.-]+)", MARK.sub("", text))}
 found = {}
-for q in SEARCHES:
+for q, stars in SEARCHES:
     time.sleep(2.1)  # search API allows 30 requests / minute
-    query = quote(f"{q} in:name,description,topics pushed:>={since[:10]} stars:>={MIN_STARS}")
-    res = gh(f"search/repositories?q={query}&sort=updated&per_page=50", paginate=False)
+    query = quote(f"{q} in:name,description,topics pushed:>={since[:10]} stars:>={stars}")
+    res = gh(f"search/repositories?q={query}&sort=updated&per_page=100", paginate=False)
     for r in res["items"] if isinstance(res, dict) else []:
         blob = f"{r['full_name']} {r['description']} {' '.join(r['topics'])}"
         terms = {re.sub(r"\W", "", m.lower()) for m in DOMAIN.findall(blob)}  # b-rep = brep
-        if r["full_name"].lower() in known or r["fork"] or not terms or EXCLUDE.search(blob):
+        if r["full_name"].lower() in known or r["fork"] or not terms:
+            continue
+        if EXCLUDE.search(blob) and not KERNEL.search(blob):
             continue
         found[r["full_name"]] = (r, terms)
 cands = sorted(found.values(), key=lambda x: (-len(x[1]), -x[0]["stargazers_count"]))
