@@ -15,7 +15,7 @@ types over threshold, but attempt records hold only the type and most failures p
 the step-list contract, so no "Run environment facts" line was added. Re-run on logs
 from step-list runs; a fact line needs a cause, which may mean logging error messages.
 
-### Under-specified eval cases
+### Under-specified eval cases (DONE, #351; scores `clarification` only, `assumption` pending item 5)
 
 Source: ProCAD, CadAgent; intent-recognition item 5.
 
