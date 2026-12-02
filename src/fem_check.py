@@ -38,6 +38,7 @@ fi_p99 between the two runs before citing either.
 
 import argparse
 import json
+import math
 import os
 import sys
 from typing import Any
@@ -531,48 +532,21 @@ def evaluate_orientations(
     return candidates
 
 
-def run_fem_check(
+def _solve_hull(
+    gmsh_mod: Any,
+    skfem_mod: Any,
     step_path: str,
-    plan: dict,
-    part_id: str,
     mesh_size: float,
-    materials_path: str = _MATERIALS_PATH,
-    plan_path: str | None = None,
+    wall_mm: float,
+    bc: dict,
+    material: dict,
 ) -> dict:
-    """Resolve preconditions, mesh, solve, and evaluate -- or return a skipped result
-    naming the first missing input or dependency. Never raises for an ordinary
-    precondition miss; a gmsh/skfem exception during meshing or solving is caught and
-    turned into a skipped result too (see the fem-stress-advisor spec's "Meshing
-    fails" scenario)."""
-    part = _resolve_part(plan, part_id)
-    if part is None:
-        return _skip(f"part '{part_id}' not found in plan")
-
-    from units import union_materials
-
-    if len({m for m, _c in union_materials(plan).values()}) > 1:
-        return _skip(
-            "plan uses more than one material; the solver models a single isotropic material"
-        )
-
-    material = _resolve_material(plan, materials_path)
-    if material is None:
-        return _skip(f"material '{plan.get('material')}' has no entry in material_properties.json")
-
-    bc, reason = _resolve_boundary_conditions(part)
-    if bc is None:
-        return _skip(reason or "no load case to resolve")
-
-    gmsh_mod, skfem_mod, reason = _probe_dependencies()
-    if gmsh_mod is None:
-        return _skip(reason or "FEM dependencies not available")
-
-    wall_mm, topbot_mm = _resolve_shell_thicknesses(plan, plan_path)
-
+    """Mesh the hull at `wall_mm`, solve the declared load case and evaluate every
+    candidate orientation. Returns the solved arrays and tables, or a skipped result."""
     try:
         meshed = mesh_step(gmsh_mod, step_path, mesh_size, wall_mm)
     except Exception as e:
-        return _skip(f"gmsh meshing failed: {e}")
+        return _skip(f"gmsh meshing failed at {wall_mm:g} mm: {e}")
 
     points, tets, boundary_tris = meshed["points"], meshed["tets"], meshed["boundary_tris"]
 
@@ -612,9 +586,7 @@ def run_fem_check(
             material["nu"],
         )
     except Exception as e:
-        return _skip(f"FEM solve failed: {e}")
-
-    sigmas, centroids = solved["sigma"], solved["centroid"]
+        return _skip(f"FEM solve failed at {wall_mm:g} mm: {e}")
 
     import trimesh
 
@@ -622,7 +594,177 @@ def run_fem_check(
     s_z = material["s_z_mpa"]
     s_shear = material["s_shear_mpa"]
     s_inplane = material["s_inplane_mpa"]
-    candidates = evaluate_orientations(sigmas, boundary_mesh, s_z, s_shear, s_inplane)
+    candidates = evaluate_orientations(solved["sigma"], boundary_mesh, s_z, s_shear, s_inplane)
+    return {
+        "points": points,
+        "tets": tets,
+        "applied": applied["summary"],
+        "grounded_sets": grounded_sets,
+        "sigmas": solved["sigma"],
+        "centroids": solved["centroid"],
+        "candidates": candidates,
+        "min_extent_mm": float((points.max(axis=0) - points.min(axis=0)).min()),
+    }
+
+
+MAX_SEARCH_SOLVES = 8
+
+
+def search_required_thickness(
+    solve_fn: Any, line_width_mm: float, wall_min_mm: float, safety_factor: float
+) -> dict:
+    """Smallest whole number of wall loops (thickness = loops * line_width_mm) at which the
+    best candidate orientation's fi_p99 <= 1 / safety_factor. `solve_fn(thickness_mm)` returns
+    `_solve_hull`'s dict or a skipped result. The search runs on loop counts because the
+    slicer lays walls in whole loops, so a continuous t_req would not be printable.
+
+    Floor trial at ceil(wall_min / line_width) loops; cap trial at the thickest hull that
+    still leaves a cavity (strictly under half the smallest bbox extent); then a log-log
+    secant clamped inside the (fail, pass) bracket, at most MAX_SEARCH_SOLVES solves."""
+    target = 1.0 / safety_factor
+    solves: list[dict] = []
+    state: dict = {}
+
+    def trial(loops: int) -> dict | None:
+        thickness = round(loops * line_width_mm, 4)
+        hull = solve_fn(thickness)
+        if hull.get("status") == "skipped":
+            return hull
+        state.setdefault("extent", hull["min_extent_mm"])
+        best = min(hull["candidates"], key=lambda c: c["fi_p99"])
+        solves.append(
+            {
+                "loops": loops,
+                "thickness_mm": thickness,
+                "fi_p99": best["fi_p99"],
+                "passes": best["fi_p99"] <= target,
+                "candidate_idx": best["idx"],
+                "candidate_normal": best["normal"],
+            }
+        )
+        return None
+
+    def block(verdict: str, passing: dict | None, converged: bool = True) -> dict:
+        return {
+            "status": "ok",
+            "t_req_mm": passing["thickness_mm"] if passing else None,
+            "wall_loops": passing["loops"] if passing else None,
+            "verdict": verdict,
+            "declared_wall_min_mm": wall_min_mm,
+            "line_width_mm": line_width_mm,
+            "safety_factor": safety_factor,
+            "governing_candidate": (
+                {"idx": passing["candidate_idx"], "normal": passing["candidate_normal"]}
+                if passing
+                else None
+            ),
+            "solves": [
+                {k: v for k, v in r.items() if not k.startswith("candidate")} for r in solves
+            ],
+            "converged": converged,
+            "hint": (
+                "wall thickness alone does not meet the load case even with the thickest "
+                "hull that leaves a cavity -- change the geometry, the load path or the material"
+                if verdict == "solid_insufficient"
+                else "the declared wall_min_mm already passes"
+                if verdict == "floor_governs"
+                else (
+                    f"raise the wall to {passing['loops']} loops ({passing['thickness_mm']} mm)"
+                    if passing
+                    else ""
+                )
+            ),
+            "assumptions": (
+                "empty hull: only the wall shell carries load (infill ignored); thickness is "
+                "uniform on every face; one global value, not regional; solved isotropically "
+                "with FDM anisotropy only in the failure criterion; thickness is a whole "
+                "number of wall loops"
+            ),
+        }
+
+    loops_lo = max(1, math.ceil(wall_min_mm / line_width_mm - 1e-9))
+    skipped = trial(loops_lo)
+    if skipped:
+        return skipped
+    if solves[-1]["passes"]:
+        return block("floor_governs", solves[-1])
+
+    loops_cap = math.ceil(state["extent"] / 2 / line_width_mm) - 1
+    if loops_cap <= loops_lo:
+        return block("solid_insufficient", None)
+    skipped = trial(loops_cap)
+    if skipped:
+        return skipped
+    if not solves[-1]["passes"]:
+        return block("solid_insufficient", None)
+
+    fail, ok = solves[0], solves[-1]
+    while ok["loops"] - fail["loops"] > 1 and len(solves) < MAX_SEARCH_SOLVES:
+        guess = (fail["loops"] + ok["loops"]) // 2
+        if fail["fi_p99"] > target > 0 and ok["fi_p99"] > 0:
+            k = math.log(fail["fi_p99"] / ok["fi_p99"]) / math.log(ok["loops"] / fail["loops"])
+            if k > 0:
+                guess = math.ceil(fail["loops"] * (fail["fi_p99"] / target) ** (1 / k))
+        guess = min(max(guess, fail["loops"] + 1), ok["loops"] - 1)
+        skipped = trial(guess)
+        if skipped:
+            return skipped
+        if solves[-1]["passes"]:
+            ok = solves[-1]
+        else:
+            fail = solves[-1]
+    return block("thicken", ok, converged=ok["loops"] - fail["loops"] == 1)
+
+
+def run_fem_check(
+    step_path: str,
+    plan: dict,
+    part_id: str,
+    mesh_size: float,
+    materials_path: str = _MATERIALS_PATH,
+    plan_path: str | None = None,
+    required_thickness: bool = False,
+    safety_factor: float | None = None,
+) -> dict:
+    """Resolve preconditions, mesh, solve, and evaluate -- or return a skipped result
+    naming the first missing input or dependency. Never raises for an ordinary
+    precondition miss; a gmsh/skfem exception during meshing or solving is caught and
+    turned into a skipped result too (see the fem-stress-advisor spec's "Meshing
+    fails" scenario)."""
+    part = _resolve_part(plan, part_id)
+    if part is None:
+        return _skip(f"part '{part_id}' not found in plan")
+
+    from units import union_materials
+
+    if len({m for m, _c in union_materials(plan).values()}) > 1:
+        return _skip(
+            "plan uses more than one material; the solver models a single isotropic material"
+        )
+
+    material = _resolve_material(plan, materials_path)
+    if material is None:
+        return _skip(f"material '{plan.get('material')}' has no entry in material_properties.json")
+
+    bc, reason = _resolve_boundary_conditions(part)
+    if bc is None:
+        return _skip(reason or "no load case to resolve")
+
+    gmsh_mod, skfem_mod, reason = _probe_dependencies()
+    if gmsh_mod is None:
+        return _skip(reason or "FEM dependencies not available")
+
+    wall_mm, topbot_mm = _resolve_shell_thicknesses(plan, plan_path)
+    s_z = material["s_z_mpa"]
+    s_shear = material["s_shear_mpa"]
+    s_inplane = material["s_inplane_mpa"]
+
+    hull = _solve_hull(gmsh_mod, skfem_mod, step_path, mesh_size, wall_mm, bc, material)
+    if hull.get("status") == "skipped":
+        return hull
+    points, tets = hull["points"], hull["tets"]
+    applied, grounded_sets = hull["applied"], hull["grounded_sets"]
+    sigmas, centroids, candidates = hull["sigmas"], hull["centroids"], hull["candidates"]
 
     # Peak location + concentration ratio reported against the build pose solve
     # (orientation-independent), matching the part's own frame that engineering_rationale
@@ -672,7 +814,7 @@ def run_fem_check(
         "boundary_conditions": {
             "magnitude_n": bc["magnitude_n"],
             "applied_dir": [round(float(v), 6) for v in bc["dir"] / np.linalg.norm(bc["dir"])],
-            "applied": applied["summary"],
+            "applied": applied,
             "grounded": grounded_sets,
         },
         "authored_frame": {
@@ -687,6 +829,20 @@ def run_fem_check(
     }
     if thickness_warning is not None:
         result["thickness_mismatch_warning"] = thickness_warning
+    if required_thickness:
+        from units import printer_limits
+
+        limits = printer_limits(plan, plan_path)
+        found = search_required_thickness(
+            lambda t: _solve_hull(gmsh_mod, skfem_mod, step_path, mesh_size, t, bc, material),
+            limits["line_width_mm"] or limits["nozzle_mm"],
+            wall_mm,
+            safety_factor or _load_json(materials_path).get("default_safety_factor", 2.0),
+        )
+        if found.get("status") == "skipped":
+            return found
+        found.pop("status")
+        result["required_thickness"] = found
     return result
 
 
@@ -705,10 +861,29 @@ def main() -> None:
         "convergence must be an author decision, not a heuristic (see the "
         "fem-stress-advisor design doc).",
     )
+    parser.add_argument(
+        "--required-thickness",
+        action="store_true",
+        help="Also search for the smallest uniform hull thickness (whole wall loops) that "
+        "passes fi_p99 <= 1/safety_factor in the best orientation. Re-meshes 2-8 times.",
+    )
+    parser.add_argument(
+        "--safety-factor",
+        type=float,
+        help="Overrides material_properties.json default_safety_factor for the search.",
+    )
     args = parser.parse_args()
 
     plan = _load_json(args.plan)
-    result = run_fem_check(args.step, plan, args.part, args.mesh_size, plan_path=args.plan)
+    result = run_fem_check(
+        args.step,
+        plan,
+        args.part,
+        args.mesh_size,
+        plan_path=args.plan,
+        required_thickness=args.required_thickness,
+        safety_factor=args.safety_factor,
+    )
     print(json.dumps(result, indent=2))
     sys.exit(0)
 

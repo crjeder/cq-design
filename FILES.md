@@ -111,6 +111,8 @@ Repository layout, one line per file. Full per-script contract detail lives in
       stl.py step.py threemf.py obj.py iges.py scad.py
       threemf_multi.py       # Multi-object 3MF writer (named unions, multi-body objects, plate + extruder metadata)
 
+  documentation/watch_related.py # Weekly: gh-based check of the related_projects.md watchlist for new releases / keyword commits
+
   evals/
     cases/<case>/        # request.md, golden BUILD_PLAN.json, golden/*.stl, case.json
     run_evals.py         # Scorecard runner (score-only by default; --generate opt-in; --tags filter)
