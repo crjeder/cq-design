@@ -10,11 +10,18 @@ anisotropic FDM failure index for every candidate print orientation by rotating 
 solved stress tensor -- one solve serves every candidate (see the `fem-stress-advisor`
 design doc). Every boundary condition is resolved from the part's declared `load`
 (magnitude_n, applied_at, applied_dir, grounded_at) and its named `interfaces[]`;
-nothing is inferred from the bounding box or any other geometric heuristic.
+nothing is inferred from the bounding box or any other geometric heuristic. Each anchor
+resolves to a patch of the meshed part's outer surface located by its `position_mm` and
+`axis`: a `diameter_mm` interface to the bore wall around that axis (fastener patch), a
+`size_mm` interface to the outermost face whose outward normal matches the axis inside
+the [w, h] rectangle (contact patch). An empty patch, a contact patch covering under half
+its declared area, or a bore patch off its axis is a mis-declared anchor and skips the
+solve rather than solving on the wrong region. The load is spread over the applied patch
+by area.
 
 This is an ADVISOR, never a gate: it always exits 0, adds no quality_gate.py
 stage, and a high failure index is reported, not blocked on. Any missing input
-(no load case declared, an anchor naming an interface without position_mm, an
+(no load case declared, an anchor naming an interface without position_mm or axis, an
 unrecognized material) or missing dependency (the optional `fem` group not
 installed) degrades to `{"status": "skipped", "reason": ...}`, also exit 0.
 
@@ -46,6 +53,14 @@ _MATERIALS_PATH = os.path.join(_THIS_DIR, "material_properties.json")
 # value, not derived -- see the design doc's Open Questions (needs calibrating against a
 # filleted/unfilleted reference pair).
 CONCENTRATION_THRESHOLD = 3.0
+
+# Anchor guard (starting values, not calibrated): a contact patch must cover at least this
+# fraction of its declared size_mm area; a fastener patch's centroid must sit within this
+# fraction of the bore radius of its axis (a full bore centres on it, a half-bore sits
+# ~0.64 r off). A contact face's outward normal must be within 30 deg of the axis.
+MIN_PATCH_COVERAGE = 0.5
+MAX_BORE_OFFSET = 0.25
+CONTACT_COS = float(np.cos(np.radians(30.0)))
 
 
 def _load_json(path: str) -> Any:
@@ -79,14 +94,139 @@ def _resolve_interface(part: dict, name: str) -> tuple[dict | None, str | None]:
                 return None, f"interface '{name}' has no position_mm"
             if not interface.get("diameter_mm") and not interface.get("size_mm"):
                 return None, f"interface '{name}' has no diameter_mm or size_mm (no footprint)"
+            if not interface.get("axis") or not np.any(interface["axis"]):
+                return None, (
+                    f"interface '{name}' has no axis (bore axis for diameter_mm, outward "
+                    "face normal for size_mm)"
+                )
             return interface, None
     return None, f"interface '{name}' not found on this part"
 
 
-def _footprint_radius(interface: dict) -> float:
-    if interface.get("diameter_mm"):
-        return float(interface["diameter_mm"]) / 2.0
-    return float(max(interface["size_mm"])) / 2.0
+def _surface(points: np.ndarray, tets: np.ndarray, boundary_tris: np.ndarray) -> dict:
+    """Boundary triangles with outward unit normals, areas and centroids. Each normal is
+    oriented away from the fourth node of the tet that owns the triangle (gmsh's winding
+    is not trusted; the shell has two closed boundaries, outer and cavity)."""
+    n = len(points)
+    faces = np.sort(tets[:, [[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]]], axis=2).reshape(-1, 3)
+    keys = (faces[:, 0] * n + faces[:, 1]) * n + faces[:, 2]
+    bt = np.sort(boundary_tris, axis=1)
+    bkeys = (bt[:, 0] * n + bt[:, 1]) * n + bt[:, 2]
+    order = np.argsort(keys)
+    opposite = tets.reshape(-1)[order[np.searchsorted(keys[order], bkeys)]]
+
+    a, b, c = (points[boundary_tris[:, i]] for i in range(3))
+    cross = np.cross(b - a, c - a)
+    norm = np.linalg.norm(cross, axis=1)
+    normals = cross / norm[:, None]
+    inward = np.einsum("ij,ij->i", normals, points[opposite] - a) > 0
+    normals[inward] *= -1
+    return {
+        "tris": boundary_tris,
+        "normals": normals,
+        "areas": norm / 2.0,
+        "centroids": (a + b + c) / 3.0,
+    }
+
+
+def _fastener_patch(
+    surf: dict, points: np.ndarray, center: np.ndarray, axis: np.ndarray, r: float, tol: float
+) -> np.ndarray:
+    """Mask of the bore-wall triangles: every node at radius `r` (within `tol`) of the axis
+    line through `center`, normal near-perpendicular to the axis."""
+    rel = points[surf["tris"]] - center
+    radial = rel - (rel @ axis)[..., None] * axis
+    on_wall = (np.abs(np.linalg.norm(radial, axis=2) - r) <= tol).all(axis=1)
+    return on_wall & (np.abs(surf["normals"] @ axis) < 0.5)
+
+
+def _contact_patch(
+    surf: dict, center: np.ndarray, axis: np.ndarray, w: float, h: float, tol: float
+) -> np.ndarray:
+    """Mask of the outermost face facing `+axis` inside the [w, h] rectangle. w and h run
+    along the two build-pose coordinate axes other than the one `axis` is closest to, in
+    x, y, z order (approximate for an oblique axis). The face must lie within max(w, h)
+    of `center` along the axis, so `center` may sit on the face or at the pad's centre."""
+    u, v = (np.eye(3)[i] for i in range(3) if i != int(np.argmax(np.abs(axis))))
+    rel = surf["centroids"] - center
+    along = rel @ axis
+    mask = (
+        (surf["normals"] @ axis > CONTACT_COS)
+        & (np.abs(rel @ u) <= w / 2.0 + tol)
+        & (np.abs(rel @ v) <= h / 2.0 + tol)
+        & (np.abs(along) <= max(w, h))
+    )
+    if mask.any():
+        mask &= along >= along[mask].max() - tol
+    return mask
+
+
+def _resolve_patch(
+    role: str, name: str, iface: dict, surf: dict, points: np.ndarray, tol: float
+) -> tuple[dict | None, str | None]:
+    """Resolve one anchor to its surface patch, or (None, skip_reason) when the patch is
+    empty or does not resemble the declared interface (the mis-declared-anchor guard)."""
+    center = np.asarray(iface["position_mm"], dtype=float)
+    axis = np.asarray(iface["axis"], dtype=float)
+    axis = axis / np.linalg.norm(axis)
+    r = declared = 0.0
+    if iface.get("diameter_mm"):
+        kind, r = "fastener", float(iface["diameter_mm"]) / 2.0
+        mask = _fastener_patch(surf, points, center, axis, r, tol)
+    else:
+        kind = "contact"
+        w, h = (float(s) for s in iface["size_mm"])
+        declared = w * h
+        mask = _contact_patch(surf, center, axis, w, h, tol)
+    if not mask.any():
+        return None, (
+            f"{role} '{name}': no surface of the part at position_mm along axis -- "
+            "check position_mm/axis"
+        )
+
+    areas = surf["areas"][mask]
+    area = float(areas.sum())
+    centroid = (surf["centroids"][mask] * areas[:, None]).sum(axis=0) / area
+    tris = surf["tris"][mask]
+    if kind == "fastener":
+        off = centroid - center
+        offset = float(np.linalg.norm(off - (off @ axis) * axis))
+        if offset > MAX_BORE_OFFSET * r:
+            return None, (
+                f"{role} '{name}': bore patch centroid sits {offset:.2f} mm off the axis "
+                f"(> {MAX_BORE_OFFSET} x radius) -- the axis does not run down a bore; "
+                "check position_mm/axis"
+            )
+        # Declared area of a full bore over the length the patch actually spans.
+        length = float(np.ptp((points[np.unique(tris)] - center) @ axis))
+        declared = 2.0 * np.pi * r * length
+    coverage = area / declared if declared > 0 else 0.0
+    if coverage < MIN_PATCH_COVERAGE:
+        return None, (
+            f"{role} '{name}': {kind} patch covers {coverage:.0%} of its declared area "
+            f"(< {MIN_PATCH_COVERAGE:.0%}) -- check position_mm/axis/"
+            f"{'diameter_mm' if kind == 'fastener' else 'size_mm'}"
+        )
+    summary: dict = {
+        "name": name,
+        "kind": kind,
+        "coverage": round(coverage, 3),
+    }
+    summary.update(
+        {
+            "node_count": int(len(np.unique(tris))),
+            "area_mm2": round(area, 3),
+            "centroid_mm": [round(float(x), 3) for x in centroid],
+        }
+    )
+    return {"summary": summary, "tris": tris, "areas": areas}, None
+
+
+def _node_weights(tris: np.ndarray, areas: np.ndarray, n_nodes: int) -> np.ndarray:
+    """Per-node share (summing to 1) of a uniform traction over the triangles: each
+    triangle hands a third of its area to each of its nodes."""
+    w = np.bincount(tris.reshape(-1), weights=np.repeat(areas / 3.0, 3), minlength=n_nodes)
+    return w / w.sum()
 
 
 def _resolve_boundary_conditions(part: dict) -> tuple[dict | None, str | None]:
@@ -272,18 +412,12 @@ def mesh_step(gmsh_mod: Any, step_path: str, mesh_size: float, wall_thickness_mm
     return {"points": points, "tets": tets, "boundary_tris": boundary_tris}
 
 
-def _nodes_in_footprint(points: np.ndarray, center: np.ndarray, radius: float) -> np.ndarray:
-    """Indices of mesh nodes within `radius` of `center`."""
-    dist = np.linalg.norm(points - center, axis=1)
-    return np.where(dist <= radius)[0]
-
-
 def solve_elasticity(
     skfem_mod: Any,
     points: np.ndarray,
     tets: np.ndarray,
     fixed_nodes: np.ndarray,
-    loaded_nodes: np.ndarray,
+    load_weights: np.ndarray,
     load_dir: np.ndarray,
     magnitude_n: float,
     e_mpa: float,
@@ -310,11 +444,9 @@ def solve_elasticity(
 
     nodal_dofs = basis.nodal_dofs  # (3, n_nodes)
     force = np.zeros(basis.N)
-    per_node = np.asarray(load_dir, dtype=float) / np.linalg.norm(load_dir) * magnitude_n
-    per_node = per_node / len(loaded_nodes)
-    for node in loaded_nodes:
-        for comp in range(3):
-            force[nodal_dofs[comp, node]] += per_node[comp]  # type: ignore[index]
+    total = np.asarray(load_dir, dtype=float) / np.linalg.norm(load_dir) * magnitude_n
+    for comp in range(3):
+        force[nodal_dofs[comp, :]] += load_weights * total[comp]  # type: ignore[index]
 
     fixed_dofs = nodal_dofs[:, fixed_nodes].flatten()  # type: ignore[index]
     displacement = skfem_solve(*condense(stiffness, force, D=fixed_dofs))
@@ -444,29 +576,27 @@ def run_fem_check(
 
     points, tets, boundary_tris = meshed["points"], meshed["tets"], meshed["boundary_tris"]
 
+    try:
+        surf = _surface(points, tets, boundary_tris)
+    except Exception as e:
+        return _skip(f"boundary surface extraction failed: {e}")
+    # Below the wall thickness, so a patch never reaches the cavity surface one wall in.
+    tol = min(mesh_size, wall_mm) / 2.0
+
     applied_name, applied_iface = bc["applied"]
-    applied_center = np.asarray(applied_iface["position_mm"], dtype=float)
-    applied_radius = _footprint_radius(applied_iface)
-    loaded_nodes = _nodes_in_footprint(points, applied_center, applied_radius)
-    if len(loaded_nodes) == 0:
-        return _skip(f"no mesh nodes found within applied_at '{applied_name}' footprint")
+    applied, reason = _resolve_patch("applied_at", applied_name, applied_iface, surf, points, tol)
+    if applied is None:
+        return _skip(reason or "applied_at patch unresolved")
+    load_weights = _node_weights(applied["tris"], applied["areas"], len(points))
 
     grounded_sets = []
     fixed_nodes_list = []
     for name, iface in bc["grounded"]:
-        center = np.asarray(iface["position_mm"], dtype=float)
-        radius = _footprint_radius(iface)
-        nodes = _nodes_in_footprint(points, center, radius)
-        if len(nodes) == 0:
-            return _skip(f"no mesh nodes found within grounded_at '{name}' footprint")
-        grounded_sets.append(
-            {
-                "name": name,
-                "node_count": int(len(nodes)),
-                "centroid_mm": [round(float(v), 3) for v in points[nodes].mean(axis=0)],
-            }
-        )
-        fixed_nodes_list.append(nodes)
+        patch, reason = _resolve_patch("grounded_at", name, iface, surf, points, tol)
+        if patch is None:
+            return _skip(reason or "grounded_at patch unresolved")
+        grounded_sets.append(patch["summary"])
+        fixed_nodes_list.append(np.unique(patch["tris"]))
     fixed_nodes = np.unique(np.concatenate(fixed_nodes_list))
 
     try:
@@ -475,7 +605,7 @@ def run_fem_check(
             points,
             tets,
             fixed_nodes,
-            loaded_nodes,
+            load_weights,
             bc["dir"],
             bc["magnitude_n"],
             material["E_mpa"],
@@ -542,11 +672,7 @@ def run_fem_check(
         "boundary_conditions": {
             "magnitude_n": bc["magnitude_n"],
             "applied_dir": [round(float(v), 6) for v in bc["dir"] / np.linalg.norm(bc["dir"])],
-            "applied": {
-                "name": applied_name,
-                "node_count": int(len(loaded_nodes)),
-                "centroid_mm": [round(float(v), 3) for v in points[loaded_nodes].mean(axis=0)],
-            },
+            "applied": applied["summary"],
             "grounded": grounded_sets,
         },
         "authored_frame": {

@@ -198,7 +198,11 @@ features). Nothing else -- non-printed hardware goes in `bom` (rule 3b), not her
       `magnitude_n = mass_g * 9.81 / 1000 * safety_factor` (safety factor from
       the Engineering Design Rules section below), `applied_at`
       (the `interfaces[].name` where the load enters), and `grounded_at` (the
-      `interfaces[].name` list that hold the part). Never state `magnitude_n` without a
+      `interfaces[].name` list that hold the part). Every interface named there also
+      declares `position_mm`, `diameter_mm` (a screw/pin bore) or `size_mm` (a flat
+      contact pad), and `axis`: the bore axis, or the outward normal of the contacted
+      face, in the build pose -- the advisor applies the load and supports on that
+      bore wall or face and skips the solve when it finds neither. Never state `magnitude_n` without a
       researched mass behind it -- add the mass to the research lookup targets instead of
       estimating it. Record the source mass in `planning_notes` as
       `LOAD_MASS: <part_id> <mass> <unit> sf=<safety_factor>` so the Phase 2 checkpoint's

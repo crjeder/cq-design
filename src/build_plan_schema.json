@@ -151,6 +151,13 @@
                   "maxItems": 3,
                   "description": "Feature center in the part's build pose [x, y, z] in mm; enables the deterministic feature-presence check"
                 },
+                "axis": {
+                  "type": "array",
+                  "items": {"type": "number"},
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "Build-pose direction: the bore axis of a round (diameter_mm) interface, or the outward normal of the flat face a rectangular (size_mm) interface contacts. Required by the FEM advisor on load.applied_at/grounded_at interfaces"
+                },
                 "diameter_mm": {
                   "type": "number",
                   "exclusiveMinimum": 0,

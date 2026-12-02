@@ -12,11 +12,6 @@ for a screening tool, but a real gap if the advisor is ever asked to do more)
 filament data (own tensile tests, or a vendor data sheet) instead of literature-typical
 estimates
 
-`fem_check.py`: model boundary conditions as a real contact/fastener patch instead of
-a footprint-radius node selection around a declared interface -- a mis-declared
-anchor currently produces a confident wrong number (see `fem-stress-advisor` design.md
-risk list)
-
 fem: calculate required wall thickness step 1: global, step 2: regional (open question: how to do? slicer vs model)
 
 fem: more infill only for compression load. infill direction = load direction see: https://filamentfeed.com/article/designing-for-strength-3d-prints-june-2026

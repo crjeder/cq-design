@@ -313,6 +313,20 @@ def test_interface_type_only_still_validates(plan_file):
     assert errors == []
 
 
+def test_interface_axis_validates(plan_file):
+    plan = json.loads(json.dumps(VALID_PLAN))
+    plan["parts"][0]["interfaces"] = [
+        {"type": "screw_boss", "position_mm": [5, 5, 0], "diameter_mm": 3.2, "axis": [0, 0, 1]}
+    ]
+    assert validate_plan(plan_file(plan)) == []
+
+
+def test_interface_malformed_axis_rejected(plan_file):
+    plan = json.loads(json.dumps(VALID_PLAN))
+    plan["parts"][0]["interfaces"] = [{"type": "screw_boss", "axis": [0, 1]}]
+    assert any("axis" in e for e in validate_plan(plan_file(plan)))
+
+
 def test_interface_structured_placement_validates(plan_file):
     """Structured position/size on an interface entry is accepted."""
     plan = json.loads(json.dumps(VALID_PLAN))
