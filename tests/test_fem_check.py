@@ -93,8 +93,14 @@ def test_anchor_without_position_mm_is_skipped():
             "grounded_at": ["root"],
         },
         interfaces=[
-            {"type": "shelf", "name": "tip", "diameter_mm": 5},  # no position_mm
-            {"type": "screw_boss", "name": "root", "position_mm": [0, 0, 0], "diameter_mm": 5},
+            {"type": "shelf", "name": "tip", "diameter_mm": 5, "axis": [1, 0, 0]},  # no position_mm
+            {
+                "type": "screw_boss",
+                "name": "root",
+                "position_mm": [0, 0, 0],
+                "diameter_mm": 5,
+                "axis": [1, 0, 0],
+            },
         ],
     )
     result = run_fem_check("unused.step", plan, "bracket", 1.0)
@@ -112,7 +118,13 @@ def test_anchor_without_diameter_or_size_is_skipped():
         },
         interfaces=[
             {"type": "shelf", "name": "tip", "position_mm": [10, 0, 0]},  # no size
-            {"type": "screw_boss", "name": "root", "position_mm": [0, 0, 0], "diameter_mm": 5},
+            {
+                "type": "screw_boss",
+                "name": "root",
+                "position_mm": [0, 0, 0],
+                "diameter_mm": 5,
+                "axis": [1, 0, 0],
+            },
         ],
     )
     result = run_fem_check("unused.step", plan, "bracket", 1.0)
@@ -130,8 +142,20 @@ def test_unknown_material_is_skipped():
         },
         material="Unobtainium",
         interfaces=[
-            {"type": "shelf", "name": "tip", "position_mm": [10, 0, 0], "diameter_mm": 5},
-            {"type": "screw_boss", "name": "root", "position_mm": [0, 0, 0], "diameter_mm": 5},
+            {
+                "type": "shelf",
+                "name": "tip",
+                "position_mm": [10, 0, 0],
+                "diameter_mm": 5,
+                "axis": [1, 0, 0],
+            },
+            {
+                "type": "screw_boss",
+                "name": "root",
+                "position_mm": [0, 0, 0],
+                "diameter_mm": 5,
+                "axis": [1, 0, 0],
+            },
         ],
     )
     result = run_fem_check("unused.step", plan, "bracket", 1.0)
@@ -159,8 +183,20 @@ def test_missing_dependencies_is_skipped(monkeypatch):
             "grounded_at": ["root"],
         },
         interfaces=[
-            {"type": "shelf", "name": "tip", "position_mm": [10, 0, 0], "diameter_mm": 5},
-            {"type": "screw_boss", "name": "root", "position_mm": [0, 0, 0], "diameter_mm": 5},
+            {
+                "type": "shelf",
+                "name": "tip",
+                "position_mm": [10, 0, 0],
+                "diameter_mm": 5,
+                "axis": [1, 0, 0],
+            },
+            {
+                "type": "screw_boss",
+                "name": "root",
+                "position_mm": [0, 0, 0],
+                "diameter_mm": 5,
+                "axis": [1, 0, 0],
+            },
         ],
     )
     result = run_fem_check("unused.step", plan, "bracket", 1.0)
@@ -224,8 +260,8 @@ def test_resolve_boundary_conditions_applied_dir_overrides():
             "grounded_at": ["root"],
         },
         "interfaces": [
-            {"name": "tip", "position_mm": [10, 0, 0], "diameter_mm": 5},
-            {"name": "root", "position_mm": [0, 0, 0], "diameter_mm": 5},
+            {"name": "tip", "position_mm": [10, 0, 0], "diameter_mm": 5, "axis": [1, 0, 0]},
+            {"name": "root", "position_mm": [0, 0, 0], "diameter_mm": 5, "axis": [1, 0, 0]},
         ],
     }
     bc, reason = _resolve_boundary_conditions(part)
@@ -278,14 +314,45 @@ def test_resolve_boundary_conditions_falls_back_to_dir():
             "grounded_at": ["root"],
         },
         "interfaces": [
-            {"name": "tip", "position_mm": [10, 0, 0], "diameter_mm": 5},
-            {"name": "root", "position_mm": [0, 0, 0], "diameter_mm": 5},
+            {"name": "tip", "position_mm": [10, 0, 0], "diameter_mm": 5, "axis": [1, 0, 0]},
+            {"name": "root", "position_mm": [0, 0, 0], "diameter_mm": 5, "axis": [1, 0, 0]},
         ],
     }
     bc, reason = _resolve_boundary_conditions(part)
     assert reason is None
     assert bc is not None
     assert list(bc["dir"]) == [1, 0, 0]
+
+
+def test_anchor_without_axis_is_skipped():
+    plan = _plan(
+        load={"dir": [0, 0, -1], "magnitude_n": 1.0, "applied_at": "tip", "grounded_at": ["root"]},
+        interfaces=[
+            {"type": "shelf", "name": "tip", "position_mm": [10, 0, 0], "size_mm": [5, 5]},
+            {
+                "type": "screw_boss",
+                "name": "root",
+                "position_mm": [0, 0, 0],
+                "diameter_mm": 5,
+                "axis": [0, 0, 1],
+            },
+        ],
+    )
+    result = run_fem_check("unused.step", plan, "bracket", 1.0)
+    assert result["status"] == "skipped"
+    assert "tip" in result["reason"] and "axis" in result["reason"]
+
+
+def test_node_weights_follow_area():
+    from fem_check import _node_weights
+
+    tris = np.array([[0, 1, 2], [2, 3, 4]])
+    weights = _node_weights(tris, np.array([3.0, 1.0]), 6)
+    assert weights.sum() == pytest.approx(1.0)
+    assert weights[0] == pytest.approx(0.25)  # big triangle only: 3/3 of 4 total
+    assert weights[4] == pytest.approx(1.0 / 12)  # small triangle only
+    assert weights[2] == pytest.approx(1.0 / 3)  # shared node gets both shares
+    assert weights[5] == 0.0
 
 
 # ---- solve-path tests: need gmsh + scikit-fem ----
@@ -325,13 +392,15 @@ def _cantilever_plan(load_dir, magnitude_n=5.0):
                         "type": "screw_boss",
                         "name": "fixed_end",
                         "position_mm": [-10, 0, 0],
-                        "diameter_mm": 10,
+                        "size_mm": [10, 10],
+                        "axis": [-1, 0, 0],
                     },
                     {
                         "type": "shelf",
                         "name": "pull_end",
                         "position_mm": [10, 0, 0],
-                        "diameter_mm": 10,
+                        "size_mm": [10, 10],
+                        "axis": [1, 0, 0],
                     },
                 ],
                 "load": {
@@ -418,6 +487,122 @@ def test_concentration_ratio_and_hint_present(box_step):
         assert "fillet" in result["hint"] or "chamfer" in result["hint"]
     else:
         assert "thicken" in result["hint"] or "orient" in result["hint"]
+
+
+@pytest.fixture(scope="module")
+def plate_step(tmp_path_factory):
+    """30x20x6 mm plate centred at origin with a 5 mm through bore along Z at x=-10."""
+    path = tmp_path_factory.mktemp("fem") / "plate.step"
+    plate = cq.Workplane("XY").box(30, 20, 6).faces(">Z").workplane().center(-10, 0).hole(5)
+    cq.exporters.export(plate, str(path))
+    return str(path)
+
+
+def _plate_plan(bore_pos=(-10, 0, 0), pad_pos=(15, 0, 0), pad_axis=(1, 0, 0)):
+    return {
+        "material": "PETG",
+        "constraints": {"wall_min_mm": 1.2},
+        "parts": [
+            {
+                "id": "plate",
+                "interfaces": [
+                    {
+                        "type": "screw_mount",
+                        "name": "screw",
+                        "position_mm": list(bore_pos),
+                        "diameter_mm": 5,
+                        "axis": [0, 0, 1],
+                    },
+                    {
+                        "type": "shelf",
+                        "name": "pad",
+                        "position_mm": list(pad_pos),
+                        "size_mm": [20, 6],
+                        "axis": list(pad_axis),
+                    },
+                ],
+                "load": {
+                    "dir": [0, 0, -1],
+                    "magnitude_n": 5.0,
+                    "applied_at": "pad",
+                    "grounded_at": ["screw"],
+                },
+            }
+        ],
+    }
+
+
+def _plate_surface(plate_step, mesh_size=1.0, wall=1.2):
+    from fem_check import _probe_dependencies, _surface, mesh_step
+
+    gmsh_mod, _, _ = _probe_dependencies()
+    m = mesh_step(gmsh_mod, plate_step, mesh_size, wall)
+    return m["points"], _surface(m["points"], m["tets"], m["boundary_tris"])
+
+
+@_needs_fem
+def test_fastener_patch_is_only_the_bore_wall(plate_step):
+    from fem_check import _fastener_patch
+
+    points, surf = _plate_surface(plate_step)
+    center, axis = np.array([-10.0, 0, 0]), np.array([0.0, 0, 1])
+    mask = _fastener_patch(surf, points, center, axis, 2.5, 0.5)
+    nodes = points[np.unique(surf["tris"][mask])]
+    radial = np.linalg.norm((nodes - center)[:, :2], axis=1)
+    assert mask.any()
+    assert np.allclose(radial, 2.5, atol=0.05)
+    assert nodes[:, 2].min() == pytest.approx(-3.0) and nodes[:, 2].max() == pytest.approx(3.0)
+
+
+@_needs_fem
+def test_plate_solve_reports_patches(plate_step):
+    result = run_fem_check(plate_step, _plate_plan(), "plate", mesh_size=1.0)
+    assert result["status"] == "ok", result.get("reason")
+    bc = result["boundary_conditions"]
+    screw = bc["grounded"][0]
+    assert screw["kind"] == "fastener"
+    assert screw["centroid_mm"][0] == pytest.approx(-10.0, abs=0.1)
+    assert screw["centroid_mm"][1] == pytest.approx(0.0, abs=0.1)
+    assert screw["area_mm2"] == pytest.approx(np.pi * 5 * 6, rel=0.05)
+    pad = bc["applied"]
+    assert pad["kind"] == "contact"
+    assert pad["coverage"] == pytest.approx(1.0, abs=0.02)
+    assert pad["centroid_mm"][0] == pytest.approx(15.0)
+
+
+@_needs_fem
+def test_contact_patch_from_pad_centre_picks_outer_face(box_step):
+    """position_mm inside the part (pad bbox centre) still lands on the x=+10 face, not
+    the cavity-side face that also lies in the rectangle."""
+    plan = _cantilever_plan([0, 0, -1])
+    plan["parts"][0]["interfaces"][1]["position_mm"] = [5, 0, 0]
+    result = run_fem_check(box_step, plan, "bar", mesh_size=1.5)
+    applied = result["boundary_conditions"]["applied"]
+    assert applied["centroid_mm"][0] == pytest.approx(10.0)
+    assert applied["area_mm2"] == pytest.approx(100.0, rel=0.01)
+
+
+@_needs_fem
+def test_anchor_off_the_part_is_skipped(plate_step):
+    result = run_fem_check(plate_step, _plate_plan(pad_pos=(15, 50, 0)), "plate", mesh_size=1.0)
+    assert result["status"] == "skipped"
+    assert "pad" in result["reason"] and "position_mm" in result["reason"]
+
+
+@_needs_fem
+def test_contact_axis_sign_flipped_is_skipped(box_step):
+    plan = _cantilever_plan([0, 0, -1])
+    plan["parts"][0]["interfaces"][0]["axis"] = [1, 0, 0]  # inward on the x=-10 face
+    result = run_fem_check(box_step, plan, "bar", mesh_size=1.5)
+    assert result["status"] == "skipped"
+    assert "fixed_end" in result["reason"]
+
+
+@_needs_fem
+def test_bore_axis_off_centre_is_skipped(plate_step):
+    result = run_fem_check(plate_step, _plate_plan(bore_pos=(-7.5, 0, 0)), "plate", mesh_size=1.0)
+    assert result["status"] == "skipped"
+    assert "screw" in result["reason"] and "check position_mm/axis" in result["reason"]
 
 
 # ---- required-thickness search (stubbed solve, no gmsh/skfem needed) ----
