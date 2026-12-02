@@ -8,6 +8,15 @@ marked **Open** in the table below, with background in [Details](#details).
 already shaped the pipeline), `Medium-High`, `Medium` (a concrete transferable idea),
 `Low-Medium`, `Low` (little to take), `None` (not applicable).
 
+## Watchlist
+
+Most active project in the survey (by commit count; last checked 2026-12-02): re-check weekly with
+`python documentation/watch_related.py [days]` (needs `gh`; it reads this table, add rows to watch more).
+
+| Project | Why watch | Activity (2026-12-02) |
+|---------|-----------|-----------------------|
+| [w1ne/kernelCAD-web](https://github.com/w1ne/kernelCAD-web) | Agent-native CAD with deterministic validation before visual review; may ship STEP vendor-hardware import or validation checks we lack | ~290 commits in 7 days (next: materializr, anvilate at ~46) |
+
 ## Projects
 
 | Project | What it is | Rating | Ideas worth adapting / status |
