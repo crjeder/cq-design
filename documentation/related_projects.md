@@ -122,7 +122,27 @@ adding it to the Projects table, which also keeps it out of the next run.
 
 | Project | What it is | Rating | Ideas worth adapting / status |
 |---------|-----------|--------|-------------------------------|
+| https://github.com/mateustoin/3DRepor | | | |
+| https://github.com/youttiao/agent-3d-lab | coding agents to create, validate, and convert mechanical 3D models.  | | |
+| https://github.com/anthonydaros/fatia-mcp | Fatia MCP is a TypeScript MCP server that prepares STL and 3MF models for Bambu Studio using natural-language assistants. It analyzes models and print settings, slices projects locally, compares configurations or printers, creates test/calibration projects, and can optionally forward mesh edits to Blender. | | | 
+| https://github.com/youttiao/agent-3d-lab | | | | 
+| Tripo AI | Fast AI 3D model generation for concept work | | |
+| 3D AI Studio | Best free AI 3D model generator to start with | | |
+| Meshy | The AI 3D model editor that wins on textures | | |
+| Sloyd | Parametric 3D model creator for game-ready assets | | |
+| 3D Model Maker | Creates 3D model files from a single photo | | |
+| Rodin | AI 3D model generator with the sharpest geometry | | |
+| Vizcom | Turns hand sketches into 3D models in minutes | | |
+| Spline | Generates 3D scenes built for the web | | |
+| Polycam | Floor plan and room scanning to 3D | | |
+| Kaedim | AI 3D model generation with a human quality pass | | |
+| TRELLIS | Free, open-source 3D model generator you run yourself | | |
+| [OrkiCAD](https://github.com/jlopfri921/OrkiCAD) | CAD and MCP | | |
+| https://github.com/aje35/print3d-skill | An open-source AI agent skill that gives any LLM-powered coding assistant full-stack 3D printing capabilities — from natural language design intent to a finished print. | |  |
+| https://github.com/builtbyd3v/Albie | AI Agent who can build CAD models | | |
 | https://grandpacad.com/en | Convert text or image to dimensionally accurate 3D models | | |
+| https://github.com/KHAEntertainment/scadforge | Describe a part. Generate editable OpenSCAD. Inspect and refine the model. | | | 
+| https://github.com/ModelRift/openscad-skill https://modelrift.com/ | An agent skill for creating, rendering, inspecting, and revising OpenSCAD models. | | 
 | [thereprocase/cad-skill](https://github.com/thereprocase/cad-skill) | Claude Code CadQuery skill with a phased checkpoint pipeline and DFM checks | done | Dimensioned cross-section rendering at critical features -> `preview.py`'s `--cross-sections`; `cq_debug_helpers.py` catching silent boolean failures / workplane drift -> `cq_verify.py`'s `verify_boolean`/`check_workplane`; dual-layer (construction-time + post-export) validation -> `cq_verify.py` + `quality_gate.py` |
 | [vericontext/cadgate](https://github.com/vericontext/cadgate) | Quality gate / PR reviewer for AI-generated CadQuery / build123d | Medium-High | Differential geometry comparison (volume / bbox / wall-thickness delta vs the previous attempt) -- `quality_gate.py` judges each attempt in isolation and has no notion of a baseline, so a regression between attempts is invisible today; per-class exit codes for CI gating. LLM-judge intent match is only partly covered by the implementation audit -- the auditor judges the render against `BUILD_PLAN.json`, never against `request_log`, so a plan that misread the request passes the bar (see `intent_recognition.md`) **Open:** differential geometry stage = TODO Top 10 #7; optional-external LLM intent-match ([details](#cadgate-style-gate-checks)). |
 | [jmwright/cadquery-llm-skill](https://github.com/jmwright/cadquery-llm-skill) | Maintainer-authored skill teaching LLMs idiomatic CadQuery | done | Anti-patterns integrated as `reference/CadQuery Anti-Patterns.md` (kernel / stateful-context / API-mechanic tiers) + fluent recipes folded into the pattern reference (change `add-cadquery-anti-patterns`); Free Function API content excluded (pipeline is fluent-only) |
