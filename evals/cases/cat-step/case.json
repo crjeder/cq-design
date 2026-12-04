@@ -1,0 +1,36 @@
+{
+  "tolerance_mm": 1.5,
+  "expected_parts": 1,
+  "tags": [
+    "step",
+    "pole",
+    "fea",
+    "real-project"
+  ],
+  "source_project": "Katzenwendletrppe",
+  "baseline_kpi": {
+    "method": "cost: session_cost.py over the session transcripts incl. subagents, priced with src/model_prices.json at record time; active_s: sum of gaps between transcript timestamps, each capped at 600 s (excludes idle/away time). Human-in-the-loop baseline: includes the user's approvals, corrections and follow-up change requests, spread over the sessions listed.",
+    "cost_usd": 24.86,
+    "active_wall_s": 11627,
+    "sessions": [
+      {
+        "session": "51cc6fd9-f6fc-4a26-95f5-1b122d73b0c9",
+        "start": "2026-09-20T15:06+00:00",
+        "cost_usd": 10.306273,
+        "active_s": 5295
+      },
+      {
+        "session": "b303e301-1211-49eb-8148-941613435ce5",
+        "start": "2026-09-25T11:52+00:00",
+        "cost_usd": 5.210182,
+        "active_s": 4043
+      },
+      {
+        "session": "1f9fa007-4940-445a-a97f-bf56fb7b91a7",
+        "start": "2026-09-28T07:32+00:00",
+        "cost_usd": 9.346777,
+        "active_s": 2289
+      }
+    ]
+  }
+}

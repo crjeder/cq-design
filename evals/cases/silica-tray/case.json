@@ -1,0 +1,56 @@
+{
+  "tolerance_mm": 1.5,
+  "expected_parts": 2,
+  "tags": [
+    "round",
+    "stackable",
+    "tray",
+    "lid",
+    "lattice",
+    "real-project"
+  ],
+  "source_project": "Silica-tray",
+  "baseline_kpi": {
+    "method": "cost: session_cost.py over the session transcripts incl. subagents, priced with src/model_prices.json at record time; active_s: sum of gaps between transcript timestamps, each capped at 600 s (excludes idle/away time). Human-in-the-loop baseline: includes the user's approvals, corrections and follow-up change requests, spread over the sessions listed.",
+    "cost_usd": 60.58,
+    "active_wall_s": 32279,
+    "sessions": [
+      {
+        "session": "fb92665b-240e-4617-a313-607dde7dd49d",
+        "start": "2026-08-12T13:52+00:00",
+        "cost_usd": 26.757304,
+        "active_s": 14811
+      },
+      {
+        "session": "e3d3384e-3f2b-4183-88ec-21db496ac141",
+        "start": "2026-10-03T17:15+00:00",
+        "cost_usd": 0.803006,
+        "active_s": 1048
+      },
+      {
+        "session": "5bc42316-f8b9-45ef-9ab7-7540a634e6a8",
+        "start": "2026-10-02T16:15+00:00",
+        "cost_usd": 1.782701,
+        "active_s": 2252
+      },
+      {
+        "session": "a065af6d-94b3-404a-a2b0-0f7db9fef92c",
+        "start": "2026-10-04T15:40+00:00",
+        "cost_usd": 2.785247,
+        "active_s": 1971
+      },
+      {
+        "session": "8f9cbe25-cdd7-4aa8-86f2-47f95856c270",
+        "start": "2026-10-09T12:00+00:00",
+        "cost_usd": 0.367516,
+        "active_s": 388
+      },
+      {
+        "session": "3bc08b81-667a-444e-a02e-de68f054d901",
+        "start": "2026-09-28T14:05+00:00",
+        "cost_usd": 28.081139,
+        "active_s": 11809
+      }
+    ]
+  }
+}
