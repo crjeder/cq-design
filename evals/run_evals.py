@@ -63,6 +63,7 @@ CHARS_PER_TOKEN = 4
 
 sys.path.insert(0, str(EVALS_DIR.parent / "src"))
 from log import fold_attempts  # noqa: E402
+from mesh_io import BRIDGE_MAX_MM, overhang_metrics  # noqa: E402
 
 
 def load_prices(path: Path = PRICES_PATH) -> dict:
@@ -134,6 +135,30 @@ def efficiency_metrics(case_run_dir: Path) -> dict:
         if calls is None
         else sum(1 for c in calls if c["tool"] == "render_preview"),
     }
+
+
+def read_wall_s_total(case_run_dir: Path) -> float | None:
+    """End-to-end generation wall seconds from the `claude -p` envelope, else None."""
+    envelope = case_run_dir / "cost.json"
+    if not envelope.is_file():
+        return None
+    try:
+        ms = json.loads(envelope.read_text(encoding="utf-8")).get("duration_ms")
+    except json.JSONDecodeError:
+        return None
+    return ms / 1000 if isinstance(ms, (int, float)) else None
+
+
+def baseline_ratios(meta: dict, cost_usd: float | None, wall_s: float | None) -> dict:
+    """Cost and wall time relative to the case's human-in-the-loop `baseline_kpi`."""
+    base = meta.get("baseline_kpi")
+    out: dict[str, float | None] = {"cost_ratio": None, "wall_ratio": None}
+    if base:
+        if cost_usd is not None:
+            out["cost_ratio"] = cost_usd / base["cost_usd"]
+        if wall_s is not None:
+            out["wall_ratio"] = wall_s / base["active_wall_s"]
+    return out
 
 
 def chamfer_mm(produced: trimesh.Trimesh, golden: trimesh.Trimesh) -> float:
@@ -286,7 +311,16 @@ def score_case(case: str, run_dir: Path, prices: dict) -> dict:
         **efficiency_metrics(case_run_dir),
         "asked_when_needed": None,
         "asked_when_not": None,
+        "overhang_area_mm2": None,
     }
+    result["wall_s_total"] = read_wall_s_total(case_run_dir)
+    result.update(
+        baseline_ratios(
+            meta,
+            result.get("total_cost_usd", read_recorded_cost(case_run_dir)),
+            result["wall_s_total"],
+        )
+    )
     expect = meta.get("expect")
     if expect:
         asked = 1.0 if asked_clarification(case_run_dir) else 0.0
@@ -313,6 +347,17 @@ def score_case(case: str, run_dir: Path, prices: dict) -> dict:
             gid = golden_ids[c]
             chamfers[gid] = chamfer_mm(produced_meshes[r], golden_meshes[c])
             matched_to[gid] = produced_paths[r].name
+
+    constraints = plan.get("constraints", {})
+    if produced_meshes and plan.get("design_intent") != "cad":
+        result["overhang_area_mm2"] = sum(
+            overhang_metrics(
+                m,
+                constraints.get("overhang_max_deg", 45),
+                constraints.get("bridge_max_mm", BRIDGE_MAX_MM),
+            )["overhang_area_mm2"]
+            for m in produced_meshes
+        )
 
     measured = [c for c in chamfers.values() if c is not None]
     no_artifacts = len(produced_paths) == 0
@@ -366,6 +411,8 @@ def aggregate(case_results: list[dict]) -> dict:
         "mean_chamfer_mm": sum(chamfer_vals) / len(chamfer_vals) if chamfer_vals else None,
         "chamfer_cases": len(chamfer_vals),
         "cost_per_accepted_part_usd": mean_of("cost_per_accepted_part_usd"),
+        "mean_wall_s_total": mean_of("wall_s_total"),
+        "mean_overhang_area_mm2": mean_of("overhang_area_mm2"),
         "asked_when_needed": mean_of("asked_when_needed"),
         "asked_when_not": mean_of("asked_when_not"),
     }
@@ -389,8 +436,9 @@ def render_markdown(scorecard: dict) -> str:
         "Attempts count plan revisions; step runs are step-worker runs within them.",
         "",
         "| case | first-shot | attempts-to-pass | step runs | wall s/attempt | renders "
-        "| chamfer (mm) | cost/part (USD) | cost src |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| chamfer (mm) | overhang (mm2) | wall s total | cost/part (USD) | cost src "
+        "| cost/baseline | wall/baseline |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in scorecard["cases"]:
         if "no_artifacts" not in r:
@@ -404,8 +452,12 @@ def render_markdown(scorecard: dict) -> str:
             f"| {_na(r.get('mean_wall_s_per_attempt'), 1)} "
             f"| {_na(r.get('render_count'), 0)} "
             f"| {chamfer_cell} "
+            f"| {_na(r.get('overhang_area_mm2'), 1)} "
+            f"| {_na(r.get('wall_s_total'), 0)} "
             f"| {_fmt(r['cost_per_accepted_part_usd'], 4)} "
-            f"| {r.get('cost_source', 'n/a')} |"
+            f"| {r.get('cost_source', 'n/a')} "
+            f"| {_na(r.get('cost_ratio'), 2)} "
+            f"| {_na(r.get('wall_ratio'), 2)} |"
         )
     agg = scorecard["aggregate"]
     lines += [
@@ -415,7 +467,9 @@ def render_markdown(scorecard: dict) -> str:
         f"attempts-to-pass {_fmt(agg['mean_attempts_to_pass'], 2)}, "
         f"step runs {_fmt(agg.get('mean_step_runs'), 1)}, "
         f"chamfer {_fmt(agg['mean_chamfer_mm'])} mm ({agg['chamfer_cases']} cases), "
-        f"cost/part {_fmt(agg['cost_per_accepted_part_usd'], 4)} USD",
+        f"cost/part {_fmt(agg['cost_per_accepted_part_usd'], 4)} USD, "
+        f"wall {_na(agg.get('mean_wall_s_total'), 0)} s, "
+        f"overhang {_na(agg.get('mean_overhang_area_mm2'), 1)} mm2",
         "",
         f"**Asking**: asked_when_needed {_fmt(agg.get('asked_when_needed'), 2)} (higher is "
         f"better), asked_when_not {_fmt(agg.get('asked_when_not'), 2)} (false alarms, lower "

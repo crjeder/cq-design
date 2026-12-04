@@ -353,7 +353,7 @@ def test_pre_change_log_still_scores(tmp_path):
         for line in (tmp_path / "scorecard.md").read_text(encoding="utf-8").splitlines()
         if line.startswith("| u-clip |")
     )
-    assert md_row.count("| n/a ") == 2
+    assert md_row.count("| n/a ") == 5
 
 
 ASK_CASE = "underspec-missing-dimension"
@@ -419,3 +419,33 @@ def test_generate_prompt_only_changes_for_expect_cases(tmp_path, monkeypatch):
     assert "`clarification`" in prompts[ASK_CASE]
     assert "proceed without asking" in prompts["wall-hook"]
     assert "`clarification`" not in prompts["wall-hook"]
+
+
+def test_wall_s_total_from_envelope(tmp_path):
+    (tmp_path / "cost.json").write_text(json.dumps({"duration_ms": 90000}), encoding="utf-8")
+    assert run_evals.read_wall_s_total(tmp_path) == 90.0
+    assert run_evals.read_wall_s_total(tmp_path / "missing") is None
+
+
+def test_score_case_reports_overhang_and_wall(tmp_path):
+    case_run = tmp_path / CASE
+    (case_run / "stl").mkdir(parents=True)
+    shutil.copy(GOLDEN, case_run / "stl" / f"{PART}.stl")
+    (case_run / "cost.json").write_text(
+        json.dumps({"total_cost_usd": 1.0, "duration_ms": 5000}), encoding="utf-8"
+    )
+    result = run_evals.score_case(CASE, tmp_path, run_evals.load_prices())
+    assert result["wall_s_total"] == 5.0
+    assert result["overhang_area_mm2"] >= 0.0
+    assert result["cost_ratio"] is None  # u-clip has no baseline_kpi
+
+    empty = run_evals.score_case(CASE, tmp_path / "none", run_evals.load_prices())
+    assert empty["wall_s_total"] is None
+    assert empty["overhang_area_mm2"] is None
+
+
+def test_baseline_ratios():
+    meta = {"baseline_kpi": {"cost_usd": 12.0, "active_wall_s": 1000}}
+    assert run_evals.baseline_ratios(meta, 3.0, 500) == {"cost_ratio": 0.25, "wall_ratio": 0.5}
+    assert run_evals.baseline_ratios(meta, None, None) == {"cost_ratio": None, "wall_ratio": None}
+    assert run_evals.baseline_ratios({}, 3.0, 500) == {"cost_ratio": None, "wall_ratio": None}
