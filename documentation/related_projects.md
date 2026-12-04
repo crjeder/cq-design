@@ -1,7 +1,6 @@
 # Related projects
 
-Projects surveyed for ideas relevant to this skill. Task tracking lives in `TODO.md`
-(the ten most valuable open ideas are its "Top 10" items); every other open idea is
+Projects surveyed for ideas relevant to this skill. Task tracking in github issues. Closed issues result in an "done" in the reating column. every other open idea is
 marked **Open** in the table below, with background in [Details](#details).
 
 **Rating** = how much the project is worth to this skill: `High` (directly adoptable or
