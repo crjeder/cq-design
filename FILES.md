@@ -70,6 +70,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
                              # log -> build/journal.md, see skill/resume.md), `request` (BUILD_PLAN.json's
                              # request_log: search by keyword/kind/level/target, add a clarification/
                              # correction with an auto-stamped ts)
+    token_budget.py          # Prompt-token estimate, builder-prompt trimming caps, per-part budget report
     session_cost.py          # Session transcript -> billed token cost in build/cost.json (Stop hook)
     model_prices.json        # Editable USD-per-MTok table (session_cost.py, evals/run_evals.py)
     regen_prompt.py          # BUILD_PLAN.json + parameters.py + sketches/ -> REGENERATE.md (Phase 4)
@@ -168,6 +169,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     test_script_lint.py              # AST pre-flight lint findings + CLI -- fast, no CadQuery
     test_script_history.py           # Script history recording, restore targets, marks -- fast, no CadQuery
     test_script_ops.py               # Group layout, commands, preflight refusals, unmanaged edits -- fast, no CadQuery
+    test_token_budget.py             # Estimate, caps, shed order, progressive injection, report -- fast, no CadQuery
     test_render_prompt.py            # Builder/audit/planning/research prompt rendering -- fast, no CadQuery
     test_skill_version.py            # Version stamping/detection/compare -- fast, no CadQuery
     test_install_check.py            # Duplicate plugin + standalone install detection -- fast, no CadQuery

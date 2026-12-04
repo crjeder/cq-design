@@ -90,7 +90,13 @@ For each part in `plan["parts"]`, in order (skip any part with `copy_of`: it has
    uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/render_prompt.py" builder \
        --plan BUILD_PLAN.json --part <part_id> --attempts build/attempts.jsonl [--override staged|autonomous]
    ```
-   It writes `build/<part_id>_prompt.txt` and prints `{"out", "chars", "stages"}`.
+   It writes `build/<part_id>_prompt.txt` and prints `{"out", "chars", "stages", "tokens", "trimmed", "budget_exhausted"}`.
+   **Budget**: `trimmed` lists reference sections replaced by a pointer line (the optional
+   `budget` block of `skill_config.json` caps a prompt, a part, or the part loop; a retry
+   after a failure keeps only the references its errors need). When `budget_exhausted` is
+   true, or `token_budget.py report` (same `--project ... src/token_budget.py report`) shows a
+   part or the part loop `over`, do not dispatch another attempt: ask the user whether to
+   raise the cap, accept the part as built, or revise the plan.
 2. **Spawn** the `cq-design-builder` agent (`model` = `agent_model` per Routing) with exactly this prompt:
    `Read <out> in full and follow it. Working directory: <absolute cwd>.`
 3. **Handle each return** (the builder's JSON contract):

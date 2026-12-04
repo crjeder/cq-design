@@ -28,10 +28,18 @@ from collections import Counter
 from pathlib import Path
 
 import oracle
-from log import _read_records, fold_attempts, part_author_model, role_model, search_request_log
+from log import (
+    _read_records,
+    fold_attempts,
+    part_author_model,
+    plan_revision,
+    role_model,
+    search_request_log,
+)
 from pipeline import part_scope
 from plan import _is_load_bearing, is_step_script
 from printer_profile_validate import validate_profile
+from token_budget import effective_cap, estimate_tokens, fit, load_budget, shed_for_attempt
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 REF = SKILL_DIR / "reference"
@@ -43,6 +51,11 @@ TEXT_RE = re.compile(r"text|engrave|emboss|label", re.IGNORECASE)
 ADV3D_RE = re.compile(r"revolve|loft|sweep|twist", re.IGNORECASE)
 LOAD_SECTIONS = {"Snap-Fit Strain Formula", "Rib / Boss / Gusset Ratios"}
 MIN_INTENT_CHARS = 120
+SHED_POINTERS = {
+    "FDM_GUIDELINES": "reference/FDM 3D Print Design Guidelines.md",
+    "ENGINEERING_RULES": "reference/Engineering Design Rules.md",
+    "CQ_REFERENCE": "reference/CadQuery Pattern Reference.md (and Anti-Patterns)",
+}
 
 
 def _read(path: Path) -> str:
@@ -261,7 +274,7 @@ def fill(template: str, values: dict[str, str]) -> str:
     return re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], template)
 
 
-def part_spec(plan: dict, part: dict) -> str:
+def part_spec(plan: dict, part: dict, shed: list[str] | tuple[str, ...] = ()) -> str:
     blocks = {block_name(b) for b in part.get("blocks_needed") or []}
     part_text = " ".join(
         [part["description"], part.get("part_notes", ""), json.dumps(part.get("interfaces"))]
@@ -288,6 +301,17 @@ def part_spec(plan: dict, part: dict) -> str:
         extra.add("Flush-Fold Hinge Standoff")
     dims = part["dimensions"]
     cons = plan["constraints"]
+    sections = {
+        "FDM_GUIDELINES": tagged_sections(_read(REF / "FDM 3D Print Design Guidelines.md"), blocks),
+        "ENGINEERING_RULES": tagged_sections(
+            _read(REF / "Engineering Design Rules.md"), blocks, extra
+        ),
+        "CQ_REFERENCE": cq_ref,
+    }
+    for name in shed:
+        sections[name] = (
+            f"(omitted to save tokens; read {SKILL_DIR.as_posix()}/{SHED_POINTERS[name]} if needed)"
+        )
     return fill(
         _read(SKILL_DIR / "prompts/part.md"),
         {
@@ -312,20 +336,19 @@ def part_spec(plan: dict, part: dict) -> str:
             "MATERIAL": plan["material"],
             "NOZZLE_MM": f"{plan['nozzle_mm']:g}",
             "RATIONALE_FORM": "object" if _is_load_bearing(part) else "string",
-            "FDM_GUIDELINES": tagged_sections(
-                _read(REF / "FDM 3D Print Design Guidelines.md"), blocks
-            ),
-            "ENGINEERING_RULES": tagged_sections(
-                _read(REF / "Engineering Design Rules.md"), blocks, extra
-            ),
-            "CQ_REFERENCE": cq_ref,
+            **sections,
         },
     )
 
 
 def render_builder(
-    plan: dict, part: dict, override: str | None, attempts: Path | None
+    plan: dict,
+    part: dict,
+    override: str | None,
+    attempts: Path | None,
+    info: dict | None = None,
 ) -> tuple[str, list[str]]:
+    """Builder prompt and stages; `info`, when given, receives tokens/trimmed/budget_exhausted."""
     part_stages = stages(plan, part, override)
     skill_dir = SKILL_DIR.as_posix()
     run_tool = f'uv run --project "{skill_dir}" python "{skill_dir}/src'
@@ -341,19 +364,37 @@ def render_builder(
         )
         for stage in part_stages
     )
-    text = fill(
-        _read(SKILL_DIR / "prompts/builder.md"),
-        {
-            "PART_ID": part["id"],
-            "SKILL_DIR": SKILL_DIR.as_posix(),
-            "STAGES": " -> ".join(part_stages),
-            "SCOPE": part_scope(part["id"], part_stages),
-            "VALIDATE_ARGS": validate_commands,
-            "START_POINT": start_point(part),
-            "PITFALLS": pitfalls(attempts),
-            "PART_SPEC": part_spec(plan, part),
-        },
+    records = _read_records(attempts) if attempts else []
+    attempt = plan_revision(plan, part["id"])
+    errors = {
+        e
+        for rec in fold_attempts(records)
+        if rec.get("part_id") == part["id"]
+        for e in rec.get("error_types") or []
+    }
+
+    def render(shed: list[str]) -> str:
+        return fill(
+            _read(SKILL_DIR / "prompts/builder.md"),
+            {
+                "PART_ID": part["id"],
+                "SKILL_DIR": SKILL_DIR.as_posix(),
+                "STAGES": " -> ".join(part_stages),
+                "SCOPE": part_scope(part["id"], part_stages),
+                "VALIDATE_ARGS": validate_commands,
+                "START_POINT": start_point(part),
+                "PITFALLS": pitfalls(attempts),
+                "PART_SPEC": part_spec(plan, part, shed),
+            },
+        )
+
+    text, shed, exhausted = fit(
+        render,
+        effective_cap(load_budget(), records, part["id"], attempt),
+        shed_for_attempt(attempt, errors, bool(part.get("load"))),
     )
+    if info is not None:
+        info.update(tokens=estimate_tokens(text), trimmed=shed, budget_exhausted=exhausted)
     return text, part_stages
 
 
@@ -642,7 +683,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out")
 
     args = parser.parse_args(argv)
-    extra: dict[str, str | list[str]] = {}
+    extra: dict = {}
 
     if args.kind in ("builder", "audit"):
         plan = json.loads(_read(Path(args.plan)))
@@ -652,7 +693,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         try:
             if args.kind == "builder":
-                text, part_stages = render_builder(plan, part, args.override, args.attempts)
+                text, part_stages = render_builder(plan, part, args.override, args.attempts, extra)
                 out = Path(args.out or f"build/{part['id']}_prompt.txt")
                 extra["stages"] = part_stages
                 extra["model"] = part_author_model()
