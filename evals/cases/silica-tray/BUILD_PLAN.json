@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "planning_notes": "Rejected blocks entirely: `blocks_needed` is empty because no inventory block produces a round triangular lattice mesh floor with a post grid and a central duct. `vent_grid` was the closest candidate and was rejected because it cuts RECTANGULAR slots into an existing solid, whereas this floor is an additive triangular rib lattice with no solid material to cut from. Compensation: the entire part is authored as scratch CadQuery geometry, described in `part_notes`.\nRejected an archetype match: enclosure-body, lid-*, adapter-ring-flanged, l-bracket-gusset, plate-boss-pattern, hook, clip, and stand all describe closed or plate-backed solids; none describes an open-lattice round tray, so `archetype` is omitted rather than forced.\nRejected splitting into multiple parts: floor mesh, outer wall, air duct and posts all print floor-down in one orientation with no overhang beyond the lattice bridges, so a multi-part decomposition (e.g. a separate press-in duct tube) would add a joint for no printability gain. One part only, therefore `pose_intent`/`placement`/`joints`/`kinematics` are omitted as meaningless for a single free body.\nRejected a solid floor with drilled triangular holes: the floor must be straight-through gaps, and an additive rib lattice avoids a large solid-to-open transition layer.\nIntent extended by one sentence for the approved central air duct (a functional addition this turn); the original wording is otherwise carried forward unchanged.\nRejected the literal 'air duct runs Z=0 to wall_total_h (40 mm)': trays nest 3 mm deep (stack pitch 37 mm), so a 40 mm duct would collide with the duct of the tray stacked above. The duct is instead 37.0 mm tall (Z=0 to 37.0, flush with the top pocket's shelf), so stacked ducts butt end to end into one continuous chimney.\nRESOLVED: air duct height confirmed at 37.0 mm (top flush with the stacking pocket shelf) instead of the full 40 mm wall height, so stacked trays' ducts butt into a continuous chimney without colliding. User confirmed this geometry on 2026-09-28; no change made.\nDeviation upward from the printer profile's `wall_min_mm` (1.2 mm): rib height 2.4 mm, outer wall 2.4 mm and duct wall 2.4 mm are 6 x 0.4 mm nozzle multiples, because the lattice free-spans its own openings and the rim and duct are tall unsupported perimeters.\nHeight budget: the 40 mm total height keeps the rib floor, posts and the 3 mm foot / 3 mm pocket at their previous absolute sizes; the added height is headroom between the post tops and the pocket shelf.\nSelf-mating invariant: this single part stacks on identical copies of itself, so the bottom foot and the top pocket must be dimensioned against each other. Foot OD 154.6 mm = 157.0 mm outer wall OD - 2 x 1.2 mm. Pocket ID 155.1 mm = 154.6 mm + 0.5 mm loose/cover clearance. Both features are 3.0 mm deep in Z. The duct top and the pocket shelf (both Z=37.0) must stay at the same height so a stacked tray's foot and duct bottom seat simultaneously; change them together. All features share the single authored frame: origin at the tray's circular axis, Z = 0 at the print bed.\nAssembly: no assembly step and no non-printed hardware. Trays are stacked by hand, top-down (+Z to -Z), each tray's foot dropping into the pocket of the tray below while its duct bottom lands on the lower duct's top rim. No fasteners, adhesive, inserts, or magnets are consumed.\nTray foot, tray pocket and lid skirt share one source, build/register.py (outer_od, outer_id, foot_od, foot_h, foot_chamfer_h, top_id, pocket_h); both part scripts import it. No inventory block models a round stacking register, so `joints` (matched-pair blocks only) cannot carry it.",
+  "intent": "A round, open-lattice tray for drying and holding 3 mm silica gel desiccant spheres. The triangular rib grid holds the spheres in 6-neighbor hex packing between retention posts while leaving the floor fully open for airflow and drainage, and the rim lip / recessed foot lets several identical trays stack into a self-centering column. A dedicated 30 mm ID central air duct chimney, walled off from the gel-holding lattice, runs through each tray so air can pass vertically through the stacked column. A lid with a skirt that drops into the top stacking pocket closes the stack; it keeps the air duct open and has a pouring opening against the rim for filling with spheres.",
+  "printer": "Snapmaker U1",
+  "material": "PLA",
+  "nozzle_mm": 0.4,
+  "optimize_for": "strength",
+  "review_policy": "every_stage",
+  "request_log": [
+    {
+      "kind": "initial",
+      "ts": "2026-08-12T00:00:00Z",
+      "text": "design a 3d printable round, stackable tray for silica gel spheres. the cross section is 147 mm. the gel spheres are 3 mm. the bottom is a triangular grid (formed from 2 mm wide lines which intersect in 60 deg angle) to achive 6-Neighbor Packing. the triangles have a side lenght of 5 mm. on the intersections ther are 1 mm radius towers which are 8 mm high to keep the spheres in the intended packaging"
+    },
+    {
+      "kind": "clarification",
+      "ts": "2026-08-12T00:05:00Z",
+      "text": "147mm is the outer diameter of the round tray body."
+    },
+    {
+      "kind": "clarification",
+      "ts": "2026-08-12T00:05:00Z",
+      "text": "Floor is an open mesh, no solid floor -- ribs only, triangular gaps go straight through to air below."
+    },
+    {
+      "kind": "clarification",
+      "ts": "2026-08-12T00:05:00Z",
+      "text": "Trays stack via a rim lip + recessed foot: the next tray's bottom rim nests inside/onto the top rim, self-centering."
+    },
+    {
+      "kind": "clarification",
+      "ts": "2026-08-12T00:05:00Z",
+      "text": "Wall/rim height above the mesh floor: approximately 10mm, to clear the 8mm posts plus stacking clearance."
+    },
+    {
+      "kind": "correction",
+      "ts": "2026-08-13T00:00:00Z",
+      "text": "the tray does not print without support. chamfer the transition between the recessed lower part of the rim and the full width"
+    },
+    {
+      "ts": "2026-09-28T14:11:56+00:00",
+      "kind": "correction",
+      "text": "double the total height of the tray (wall_total_h 20mm -> 40mm)",
+      "level": "parameter",
+      "targets": [
+        "tray"
+      ]
+    },
+    {
+      "ts": "2026-09-28T14:11:57+00:00",
+      "kind": "correction",
+      "text": "increase outer diameter by 1cm (outer_dia 147mm -> 157mm)",
+      "level": "parameter",
+      "targets": [
+        "tray"
+      ]
+    },
+    {
+      "ts": "2026-09-28T14:11:57+00:00",
+      "kind": "correction",
+      "text": "add a 3cm diameter air duct in the middle: a dedicated 30mm-ID cylindrical chimney (own 2.4mm wall) running the tray's full height, open through top and bottom, physically separated from the lattice/gel area; lattice ribs and retention posts cleared from its footprint",
+      "level": "operation",
+      "targets": [
+        "tray"
+      ]
+    },
+    {
+      "ts": "2026-10-02T00:00:00+00:00",
+      "kind": "correction",
+      "text": "add a lid which fits on the stacking rim, with an opening for pouring in the silica balls: 2 cm wide inner edge, 1 cm radial depth, widening toward the rim, positioned as close to the rim as possible",
+      "level": "operation",
+      "targets": [
+        "lid"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "tray",
+      "description": "Round 157 mm OD stackable desiccant tray, 40 mm total height: open triangular rib lattice floor (1 mm wide ribs, 6 mm equilateral pitch, 2.4 mm tall) with 8 mm tall conical retention posts (3 mm base diameter tapering to 2 mm at the tip) at every lattice vertex, enclosed by a 2.4 mm thick cylindrical outer wall, plus a central 30 mm ID / 34.8 mm OD air duct chimney walled off from the lattice. The outer wall carries a stacking register at each end: a 154.6 mm OD foot on the bottom 3 mm (with a 1.5 mm chamfered lead-in to the full 157 mm OD) and a matching 155.1 mm ID pocket on the top 3 mm.",
+      "dimensions": {
+        "w_mm": 157,
+        "d_mm": 157,
+        "h_mm": 40.0
+      },
+      "interfaces": [
+        {
+          "type": "face_mount",
+          "connector": "stacking_foot",
+          "wall": "down",
+          "position_mm": [
+            0,
+            0,
+            0
+          ],
+          "diameter_mm": 154.6,
+          "clearance_mm": 0.5
+        },
+        {
+          "type": "face_mount",
+          "connector": "stacking_pocket",
+          "wall": "top",
+          "position_mm": [
+            0,
+            0,
+            40.0
+          ],
+          "diameter_mm": 155.1,
+          "clearance_mm": 0.5
+        },
+        {
+          "type": "clearance_opening",
+          "name": "air_duct",
+          "wall": "top",
+          "position_mm": [
+            0,
+            0,
+            18.5
+          ],
+          "diameter_mm": 30.0
+        }
+      ],
+      "blocks_needed": [],
+      "plate": "tray",
+      "load": {
+        "dir": [
+          0,
+          0,
+          1
+        ],
+        "type": "compression"
+      },
+      "optimize_for": "strength",
+      "engineering_rationale": {
+        "load_path": "stack weight bears down through each tray's foot register (reduced-OD sleeve, foot_od vs outer_od) onto the pocket shelf of the tray below; the duct is self-supporting and only reacts the next tray's duct rim in compression, per the part spec's own load note -- it is not the main path",
+        "worst_case_stress": "foot register wall, Z 0..foot_chamfer_h (thinnest annular cross-section: foot_od=154.6mm vs outer_od=157mm)",
+        "check": "capacity_N = (pi/4)*(outer_od^2 - foot_od^2) * (s_z_mpa/safety_factor) = (pi/4)*(157^2-154.6^2)*(30/2.0) = 8810N; compression is direction-agnostic for interlayer bond, so s_z_mpa (PLA, weaker axis) was used conservatively -- >>1000x a stacked desiccant tray's own self-weight, foot register is nowhere near load-limited"
+      },
+      "part_notes": "Scratch CadQuery geometry, no inventory block applies.\n\nFrame: origin on the tray's circular axis, Z = 0 at the print bed, which is the common underside of the rib mesh, the outer wall and the air duct. All features below are additive unions or cuts into one rigid body.\n\n1. Rib lattice floor. Generate a triangular grid on a 6.0 mm side length: row pitch in Y is 6.0 * sqrt(3)/2 = 5.196 mm, alternate rows offset in X by 3.0 mm. Three rib families at 0, 60 and 120 degrees, each a 1.0 mm wide rectangle swept along its grid line, unioned as a 2D cq.Sketch (additive rect() calls, then trimmed to an annulus) and extruded once to 2.4 mm -- a raw 3D boolean union of many overlapping boxes is far slower than the 2D sketch route, and a coplanar Face.fuse()/.intersect() degenerates to an empty OCC result, so the sketch path is required. Annulus trim: outer diameter 152.7 mm (0.25 mm past the outer wall's 152.2 mm bore) and inner diameter 34.3 mm (0.25 mm into the duct's 34.8 mm OD), so the lattice has real contact area with both walls and no rib enters the duct bore.\n\n2. Retention posts. At every lattice vertex (x, y) whose distance r from the axis satisfies 18.5 mm <= r <= 75.0 mm, union a cone (base radius 1.5 mm, tip radius 1.0 mm) of height 8.0 mm with its base at Z = 2.4 mm (tops at Z = 10.4 mm). The bounds keep the post tips ~1.1 mm clear of the duct wall and outer wall bore; the 1.5 mm base radius lets the outermost and innermost post bases fuse into those walls. Advisory DFM finding (measured on the earlier 1 mm-radius cylindrical posts, not re-measured for the cones): a localized ~0.95 mm thin-wall spot where a post's boundary passes close to a rib edge, above the 0.8 mm FDM floor. The 1.5 mm base radius changes the post/rib junction, so re-check it.\n\n3. Outer wall. A single constant-OD/ID tube for the full height: OD 157.0 mm, ID 152.2 mm (2.4 mm wall).\n\n4. Air duct. A plain tube, ID 30.0 mm, OD 34.8 mm (2.4 mm wall), Z = 0 to 37.0 mm, open at both ends, coaxial with the tray. It walls the duct bore off from the gel-holding annulus so spheres cannot enter it. Purpose: vertical airflow path through the centre of the stacked column. Load around it: the duct is self-supporting and carries only the next tray's duct rim in compression; the stack weight goes mainly through the outer wall register. The duct also supports the lattice's inner edge.\n\n5. Stacking register, built as two CUTS from the outer tube (never a separate tube unioned edge-to-edge against it):\n   - Bottom foot (male), Z = 0 to 3 mm: an outer sleeve is cut away so the OD there is 154.6 mm (1.2 mm wall remaining, = wall_min). The cut tool is a REVOLVED profile: plain cylindrical for Z = 0 to 1.5 mm, then for Z = 1.5 to 3 mm its inner boundary tapers from the foot radius out to the full 157 mm OD (1.5 mm rise over 1.2 mm run, ~39 deg from vertical, under the 45 deg limit), so the step prints without support.\n   - Top pocket (female), Z = 37 to 40 mm: a plain cylindrical cut enlarges the ID to 155.1 mm, thinning that section's wall to 0.95 mm; it exposes only an upward-facing shelf plus a vertical bore face.\n   A stacked tray's foot drops into the pocket below and bottoms out on the shelf at Z = 37 mm; simultaneously its duct bottom lands on the lower duct top at Z = 37 mm. Stack pitch is 37 mm per tray.\n\nPrintability: printed floor-down, posts up. The only unsupported spans are the lattice ribs bridging their own small triangular openings. Outer wall and duct are vertical tubes; the foot step is a chamfer under 45 deg; the pocket cut exposes only upward-facing / vertical surfaces."
+    },
+    {
+      "id": "lid",
+      "description": "Round 157 mm OD lid for the tray's top stacking pocket: 2.4 mm plate with a 3 mm skirt (154.6 mm OD, chamfered lead-in, same as the tray foot) that drops into the 155.1 mm pocket. 30 mm central hole keeps the air duct open; a 10 mm deep sector-shaped opening against the rim (r=65.5..75.5 mm, 20 mm wide at the inner edge, ~23 mm at the outer edge, radial side edges) allows pouring silica spheres.",
+      "dimensions": {
+        "w_mm": 157,
+        "d_mm": 157,
+        "h_mm": 5.4
+      },
+      "interfaces": [
+        {
+          "type": "face_mount",
+          "connector": "lid_skirt",
+          "wall": "down",
+          "position_mm": [
+            0,
+            0,
+            0
+          ],
+          "diameter_mm": 154.6,
+          "clearance_mm": 0.5
+        }
+      ],
+      "blocks_needed": [],
+      "plate": "lid",
+      "placement": {
+        "translate_mm": [
+          0,
+          0,
+          37.0
+        ]
+      },
+      "optimize_for": "strength",
+      "part_notes": "Scratch CadQuery geometry. Skirt Z 0..3 mates the tray top pocket (shelf at tray Z=37); placement z=37 seats it. Print plate-down (flip X 180) so the plate does not bridge 152 mm.",
+      "engineering_rationale": {
+        "load_path": "non-structural cover: no load beyond its own weight; the 3 mm skirt seats in the tray's top pocket and locates the lid laterally",
+        "worst_case_stress": "skirt wall, Z 0..3 mm, 1.2 mm thick annulus (foot_od 154.6 vs bore 152.2)",
+        "check": "cover carries only its own ~57 g weight; skirt annulus area (pi/4)*(154.6^2-152.2^2)=~580 mm2 at 30 MPa/2.0 safety >> 57 g load, not load-limited"
+      }
+    }
+  ],
+  "constraints": {
+    "wall_min_mm": 1.2,
+    "overhang_max_deg": 45,
+    "dimension_tolerance_mm": 0.5
+  },
+  "intent_ts": "2026-10-02T00:00:01+00:00"
+}

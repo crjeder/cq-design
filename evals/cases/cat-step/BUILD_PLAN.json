@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "planning_notes": "OPEN: pole size 40 mm is assumed; the hub bore (41.2 mm) and the gusset root are derived from it, so the real pole must be measured before printing.\nOPEN: hub height 40 mm is assumed.\nOPEN: 2026-09-28 change: screws are now specified as 4 x 45 mm countersunk-head wood screws (was 4.5 mm, no defined head). Countersink head diameter (8.4 mm) and included angle (90 deg) are assumed from a typical DIN 7997 4.0 mm CSK wood screw, not measured against the user's actual screws -- confirm before printing if the fit matters. Shank clearance hole widened proportionally: 4.3 mm (4.0 + 0.3 mm clearance, same convention as before).\nOPEN: 2026-09-28 change: each screw hole now keeps a 10 mm diameter, 200 mm long clearance cylinder concentric with its axis, free of this part's own geometry, for driver insertion/fastening (user-specified). This cylinder passes through the arc rim at each screw's angular position (25 deg, 65 deg): the rim is notched open there rather than left solid, since it previously blocked the tool path outward from the mount wall. The channel only guarantees clearance through this part; it does not check against the next step up the pole (200 mm higher, 60 deg twisted) -- unverified.\nUPDATE 2026-09-28: the (in print pose) lower screw carries nearly all the bending load (the prior engineering_rationale.check found T_upper about 122 N on the screw far from the neck pivot at z 36.7, versus near-zero on the screw close to the pivot) -- both screws moved further from the pivot to improve the lever arm on the load-bearing screw and let the other screw actually contribute: z 55/80 -> 65/84. 84 is close to the tread underside (z 89) without cutting into the tread slab itself.\nUPDATE 2026-09-28: the ribs previously tapered to a zero-depth knife edge at the tread tip, leaving a sliver-thin, near-gap connection to the arc rim (which stays a full 10 mm deep at the same radius). Ribs now taper only down to the rim's own depth (10 mm) by the radius where the rim begins, then stay flush with it out to the tip -- a solid fused connection, no gap.\nOPEN: the approved reformulation asks for a small raised anti-slip lip on the tread top; a raised lip forces either supports or a wide bridge in every printable orientation, so this plan cuts recessed anti-slip arcs into the tread top instead - confirm, or the tread has to be split into two printed parts.\nPhase 0 rung 5: nothing reused from an external source. input/Tritt ab 4kg.stl is the user's own reference, used only as a dimension source (158.4 mm reach, quarter-disc tread, honeycomb gusset); no URL or license applies.\nPOLE_SHAPE round|square is served by the same part: only the hub bore profile changes (41.2 mm circle or 41.2 mm square opening, same 0.6 mm per-side clearance). Built as the round default; the square variant is the same script with the bore profile swapped.\nHub-to-pole clearance 0.6 mm = loose fit 0.5 + PETG 0.1 (rule 4). The screw holes get 0.3 mm over the 4.5 mm shank so the screw passes freely through the plastic and cuts its own thread in the wood; the pilot hole is drilled into the pole at assembly, the printed part is never threaded.\nNo archetype matches: l-bracket-gusset is two rectangular arms at a right angle, not a quarter-disc tread on a cylindrical hub, so it was not forced.\nNo inventory block fits: tread sector, conical honeycomb gusset and hub are scratch geometry. teardrop_bore was rejected for the two radial screw holes because its peak must point +Z in the print frame, which this part's tread-down print orientation does not give; a 4.8 mm horizontal hole self-bridges in PETG.\nNo shadow_gap proposed (rule 12): the model is a single printed part, so there is no visible printed seam.\nSix steps are six copies of this one part; the winding twist exists only in where the screws go into the pole, so no per-copy geometry differs.\nAssembly: the user supplies the vertical wooden pole and 12 self-cutting wood screws. Print the part six times. Slide the lowest step down the pole to its height, drill two pilot holes through the hub holes into the pole, drive the two screws; repeat for steps 2-6, each 200 mm higher and rotated 60 deg about the pole from the one below, so six steps make one full turn and 1.2 m of climb. Both screw holes sit outside the tread sector so a screwdriver still reaches them once the step above is fitted. The 90 deg tread with 60 deg twist leaves a deliberate 30 deg overlap between neighbouring treads as landing area.\nUPDATE 2026-09-25: mass-minimised redesign (298 -> 90.5 cm3). The original 12 mm tread / 5 mm walls / 8 mm mount were stressed to about 1.3 MPa; now 3 mm tread + ribs + rim. Neck shortened to end where the ribs end and screws moved to z 55/80 (screw height, not neck length, governs stiffness). The earlier rejection of a teardrop bore assumed the peak must point +Z in the print frame; in this part's tread-down print (X 180) that is assembly -Z, so the screw holes are teardrops with the peak toward assembly -Z. The design load is read as 4 kg (39.2 N) dynamic peak, not 8 kg.",
+  "intent": "Six identical cat steps winding around a supplied vertical wooden pole, printed in PETG, one part reused six times. Pole diameter is a parameter (default 40 mm, assumed), pole may be square (POLE_SHAPE round|square). Each step is a quarter-disc tread (90 deg, radius 158.4 mm, 3 mm thick, top surface with anti-slip arcs and top-edge chamfer as in the original design) whose apex is notched by the pole, supported by three 2 mm ribs fused into the arc rim under the tread (no gap at the tip) and a 5 mm mount neck that ends where the ribs end, fixed by 2 radial self-cutting wood screws (4 x 45 mm, countersunk head, teardrop clearance holes) at z 65 and 84 -- the load-bearing screw (z 84, the lower one in the tread-down print pose) placed as far from the neck's pivot as the geometry allows, the other screw moved up from its original near-pivot position so it shares load. Each screw hole keeps a 10 mm diameter, 200 mm long cylindrical space concentric with its axis free of this part's geometry, for driver insertion and fastening. Rise 200 mm, twist 60 deg per step (done at assembly), 6 steps = one turn. Design load 4 kg dynamic at the tread edge. Minimum volume/weight subject to that load.",
+  "printer": "Snapmaker U1",
+  "material": "PETG",
+  "nozzle_mm": 0.4,
+  "optimize_for": "strength",
+  "review_policy": "every_stage",
+  "request_log": [
+    {
+      "ts": "2026-09-20T10:00:00Z",
+      "kind": "initial",
+      "text": "/cq-design design steps for a spiral staircase for cats. take @input as reference (input/Tritt ab 4kg.stl, quarter-disc wall-mounted step, 158.4 x 145.9 x 92.1 mm, back plate with holes, honeycomb gusset). material will be petg"
+    },
+    {
+      "ts": "2026-09-20T10:05:00Z",
+      "kind": "clarification",
+      "text": "Topology: no it winds around a supplied wooden pole, the diameter should be cusomisable. extra points if the pole can be optional square, too. 2) self cutting wood screws 3) approved",
+      "level": "functional",
+      "targets": [
+        "step",
+        "step.hub",
+        "step.screw_hole",
+        "step.screw_hole_2"
+      ]
+    },
+    {
+      "ts": "2026-09-20T18:34:59+00:00",
+      "kind": "correction",
+      "text": "the pole does not need to be printed. the disk on the south-west corner needs to be subtracted not added. for stability the step needs to be supported from below (mount pose) see @input/Tritt ab 4kg.stl . it has 45 deg suporting walls with a hex pattern. no need to copy the pattern. do whatever fits",
+      "level": "functional",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-20T18:46:05+00:00",
+      "kind": "correction",
+      "text": "when mounted on the pole, the steps need something to hold them up. the original had on both sides supporting walls (see image). I think that would bee needed for stable mounting. the hex pattern is decorative but costs print time. make a closed wall instead",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-20T18:49:42+00:00",
+      "kind": "correction",
+      "text": "it is printed with the step surface flat on the bed. slope of the walls do not matter. or do you have an other orientation in mind and if yes, why?",
+      "level": "parameter",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-20T19:13:23+00:00",
+      "kind": "correction",
+      "text": "add fillets to wall-to-tread junctions, implement chamfers instead of fillets on horizontal edges",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-25",
+      "kind": "correction",
+      "text": "change the design to have minimum volume / weight without sacraficing the 4 kg dynamic load at the outer (away from the mount) edge. the surface of the stair stays the same.",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-25",
+      "kind": "correction",
+      "text": "add fillets and chamfers esp. wher the ribs touch the back of the stair-face. optimize for print speed without changing orientation or strength",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-25",
+      "kind": "correction",
+      "text": "re-run the FEA on the filleted design. is the long \"neck\" (the part touching the center pole) needed for strength? could it end where the ribs end?",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-25",
+      "kind": "correction",
+      "text": "apply it to step.py and rebuild",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-25",
+      "kind": "correction",
+      "text": "remove the fillet arround the circular edge, it did not work. rebuild. re-run the FEA on the final built shape",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-25",
+      "kind": "correction",
+      "text": "have you cosidered to use teardrop shaped screw holes?",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    },
+    {
+      "ts": "2026-09-28T07:39:59+00:00",
+      "kind": "correction",
+      "text": "change: fuse the rim with the support spokes (close the gap between spokes and rim). since the step is held mainly by the (in print pose) lower screw suggest better placement. the screw holes should be for 4 x 45 countersunk head. for the screw insertion and fastening a 10 mm diameter concentric 20 cm long zylindric space is needed to be kept free of geometry",
+      "level": "operation",
+      "targets": [
+        "step"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "step",
+      "description": "One cat step: a 3 mm quarter-disc tread whose apex is notched by the wooden pole, a 5 mm pole-mount neck below the notch (from z 36.7 up, ending where the ribs end), three 2 mm triangular ribs (east edge, north edge, 45 deg diagonal) fused into a 2 mm arc rim under the tread (no gap at the tip), fixed with two radial 4 x 45 mm countersunk-head wood screws in teardrop clearance holes, each with a 10 mm x 200 mm concentric tool-access clearance kept free of geometry. Printed six times.",
+      "dimensions": {
+        "w_mm": 158.4,
+        "d_mm": 158.4,
+        "h_mm": 55.3
+      },
+      "interfaces": [
+        {
+          "type": "socket",
+          "name": "hub",
+          "connector": "wooden_pole",
+          "description": "Quarter-circle (or quarter-square) notch at the tread apex, subtracted from the step; the supplied 40 mm pole is not printed",
+          "wall": "up",
+          "position_mm": [
+            0.0,
+            0.0,
+            64.3
+          ],
+          "diameter_mm": 41.2,
+          "clearance_mm": 0.6
+        },
+        {
+          "type": "screw_mount",
+          "name": "screw_hole",
+          "connector": "wood_screw_4x45_csk",
+          "description": "Radial teardrop clearance hole (peak toward assembly -Z) through the mount neck for a 4 x 45 mm countersunk-head self-cutting wood screw, at the 25 deg position of the sector; countersink seats the head flush on the neck's outer face; pilot hole is drilled into the pole at assembly. Moved from z 55 to z 65, further from the neck pivot (z 36.7) so it shares load with screw_hole_2 instead of sitting inert near the pivot. A 10 mm diameter, 200 mm long cylindrical space concentric with the hole axis is kept free of this part's geometry (notches the arc rim locally) for driver insertion and fastening.",
+          "wall": "east",
+          "position_mm": [
+            18.4,
+            8.6,
+            65.0
+          ],
+          "diameter_mm": 4.3,
+          "clearance_mm": 0.3
+        },
+        {
+          "type": "screw_mount",
+          "name": "screw_hole_2",
+          "connector": "wood_screw_4x45_csk",
+          "description": "Second radial teardrop screw hole at the 65 deg position of the sector, for a 4 x 45 mm countersunk-head wood screw with the same countersink and tool-clearance treatment as screw_hole. This is the (in print pose) lower, load-bearing hole -- moved from z 80 to z 84, as far from the neck pivot (z 36.7) as the geometry allows short of cutting into the tread slab, to maximise its lever arm against the applied moment.",
+          "wall": "north",
+          "position_mm": [
+            8.6,
+            18.4,
+            84.0
+          ],
+          "diameter_mm": 4.3,
+          "clearance_mm": 0.3
+        }
+      ],
+      "blocks_needed": [],
+      "pose_intent": "stands as the lowest step of the flight, pole axis vertical at the model origin, tread top face up, tread sector spanning from east round to north",
+      "load": {
+        "dir": [
+          1,
+          1,
+          0
+        ],
+        "type": "bending"
+      },
+      "part_notes": "Scratch geometry, one rigid body: (1) 90 deg quarter-disc tread, radius 158.4 mm from the pole axis, 3 mm thick, apex on the pole axis, pole cross-section (round or square per POLE_SHAPE, POLE_SIZE + 0.6 mm) subtracted; top face keeps the 1 mm recessed anti-slip arcs and a 1.5 mm top-edge chamfer; (2) mount neck: 5 mm quarter-annulus wall around the pole notch from z 36.7 (where the ribs end at the notch edge) to the tread top, carrying two radial 4.3 mm teardrop screw holes for 4 x 45 mm countersunk wood screws at z 65 (25 deg) and z 84 (65 deg, the load-bearing one), each with a countersink recess on the neck's outer face and a 10 mm x 200 mm concentric tool-clearance space kept free of geometry (notches the rim locally at both angular positions); (3) three 2 mm triangular ribs under the tread along the east edge, north edge and 45 deg diagonal, 60 mm deep at the pole, tapering down only to the rim's own depth (10 mm, not to zero) by the radius where the rim starts (156.4 mm) so the ribs fuse solidly into the rim with no gap at the tip, 0.6 mm chamfer on their free edges; (4) 2 mm x 10 mm rim under the arc edge, 0.6 mm chamfer on its lower edges, locally notched open at 25 deg and 65 deg for the screw tool-clearance channels; (5) 1.5 mm concave fillets where the ribs and the neck meet the tread underside and each other (no fillet under the arc rim, it did not work). Closed ribs, no perforation. The pole is not printed. Volume to be re-measured after this rebuild (was 90.5 cm3 before the fuse/screw/clearance change).",
+      "engineering_rationale": {
+        "load_path": "paw load on the thin tread spans to the ribs; the two edge ribs and the diagonal rib carry bending to the neck; the neck carries the moment as a couple between the bottom contact pad on the pole and the upper screw",
+        "worst_case_stress": "neck bearing at SCREW_2 (z 84), and the tread/rib fillets under peak paw load",
+        "check": "F = 4 kg * 9.81 = 39.2 N at the arc edge (lever 158.4 mm) -> M = 6.2 N*m. Voxel FEA (1 mm hex, E 1800 MPa, nu 0.38, contact pad + rigid screws) on the built STL, load patch 10 mm in from the arc at 8, 22, 45 deg: tip deflection 2.1 / 2.4 / 1.2 mm, peak von Mises about 12 MPa (conservative: at constrained edges and sharp corners; PETG in-layer strength about 45 MPa). Screw pull-out by hand, single-couple bound T = M/d, pivot at z 36.7: SCREW_1 (z 65) d=28.3mm -> T=219 N; SCREW_2 (z 84, the load-bearing hole, now at max lever arm short of tread_z0=89) d=47.3mm -> T=131 N (down from ~143N at the old z=80), bearing on the 5 mm neck 131/(4.3*5)=6.1 MPa. Not checked: wood-screw pull-out, rib buckling (2 mm ribs 60 mm deep), fillets and chamfers (below the 1 mm voxel size), teardrop hole effect on the FEA."
+      }
+    }
+  ],
+  "constraints": {
+    "wall_min_mm": 1.2,
+    "overhang_max_deg": 45,
+    "dimension_tolerance_mm": 0.5
+  },
+  "intent_ts": "2026-09-28T07:39:59+00:00"
+}
