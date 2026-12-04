@@ -79,4 +79,11 @@ with an `errors` entry `{type: "file_error", message, hint}`; `quality_gate.py` 
 
 Prints `{"out", "chars", "model", "agent_model"[, ...kind extras]}` for every kind. `model` is the full id from `skill_config.json` (else the shipped default) and is what logs record. `agent_model` is the Agent-tool alias derived from it (first of `fable`, `opus`, `sonnet`, `haiku` found in the id, else the id unchanged); every spawn passes it as the Agent tool's `model`, because hosts may ignore the agent file's `model:`.
 
+Kind `builder` also prints `tokens` (estimate of the written prompt), `trimmed` (sections shed to a pointer line, in `FDM_GUIDELINES`, `ENGINEERING_RULES`, `CQ_REFERENCE` order) and `budget_exhausted` (true when the prompt still exceeds the cap with every optional section shed). Limits come from the optional `budget` object of `skill_config.json` over the shipped default (`prompt_tokens` per prompt, `part_prompt_tokens` per part across attempts, `part_loop_tokens` over all parts; absent key = no limit; the effective cap is the smallest of the prompt cap and the part / loop budget left before this attempt, summed from `prompt_chars` in `--attempts`). From attempt 2, when the part has recorded `error_types`, only the references those errors need are kept (`FDM_GUIDELINES` for overhang / thin / sliver / bridge / layer errors, `ENGINEERING_RULES` for a part with `load`, `CQ_REFERENCE` for any other error).
+
 Kind `oracle` (`--request-file build/oracle_request.md`, default out `build/oracle_prompt.txt`) fills `prompts/oracle.md` with the request file only, never plan content. `planning` also lists `./acceptance.json`'s statements (rule 18) when the file exists; `audit` adds the part's bound `visual` statements as checklist questions.
+
+## token_budget.py
+
+`token_budget.py report [--attempts build/attempts.jsonl]` prints `{parts: {<id>: {attempts, tokens, over}}, part_loop: {tokens, over}, limits, unknown_attempts: [{part_id, attempt}]}`. Tokens are `prompt_chars // 4` of the last record per `(part_id, attempt)`; an attempt without `prompt_chars` is listed in `unknown_attempts` and adds nothing. Estimates, not billed tokens (`build/cost.json` stays per session). Exit 0. `estimate_tokens` is adapted from CadAgent (MIT).
+
