@@ -1,0 +1,8 @@
+{
+  "shape_similarity_score": 0.9931738177199896,
+  "shape_surface_distance_f1": 0.9909997864783048,
+  "shape_volume_iou": 0.9953478489616745,
+  "alignment_rmse": 1.6221,
+  "headroom": 0.006826,
+  "cadgenbench_version": "0.1.0"
+}

@@ -1,0 +1,569 @@
+{
+  "101": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9945,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "102": {
+    "submission_id": "hartigan-deely_agentcad-claude-opus-5-5_20261203-062523",
+    "submission_name": "AgentCAD + Claude Opus 5.5",
+    "submitter_name": "Hartigan Deely",
+    "cad_score": 0.9845,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/hartigan-deely_agentcad-claude-opus-5-5_20261203-062523.zip"
+  },
+  "103": {
+    "submission_id": "sibule-7638_gen16-sibule-7638_20261023-010458",
+    "submission_name": "gen16-sibule-7638",
+    "submitter_name": "sibule-7638",
+    "cad_score": 0.981,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/sibule-7638_gen16-sibule-7638_20261023-010458.zip"
+  },
+  "105": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9996,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "110": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9814,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "111": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9923,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "121": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9961,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "127": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9668,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "130": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9945,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "131": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.948,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "134": {
+    "submission_id": "webmesh_webmesh-v4-3_20261202-092549",
+    "submission_name": "WebMesh v4.3",
+    "submitter_name": "WebMesh",
+    "cad_score": 0.9707,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/webmesh_webmesh-v4-3_20261202-092549.zip"
+  },
+  "139": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9418,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "141": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9843,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "146": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9984,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "147": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9913,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "148": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9892,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "149": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9931,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "205": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9981,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "207": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9953,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "229": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9798,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "238": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9764,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "243": {
+    "submission_id": "junde_junde-test_20260716-102222",
+    "submission_name": "junde-test",
+    "submitter_name": "junde",
+    "cad_score": 0.6038,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/junde_junde-test_20260716-102222.zip"
+  },
+  "244": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9688,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "246": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.4149,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "247": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9892,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "249": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9507,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "104": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9711,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "106": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9956,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "107": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9638,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "108": {
+    "submission_id": "hartigan-deely_agentcad-claude-opus-5-5_20261203-062523",
+    "submission_name": "AgentCAD + Claude Opus 5.5",
+    "submitter_name": "Hartigan Deely",
+    "cad_score": 0.998,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/hartigan-deely_agentcad-claude-opus-5-5_20261203-062523.zip"
+  },
+  "109": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.995,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "112": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9881,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "113": {
+    "submission_id": "truninds_kompas3d-ai-assistant-kompas-ir-v2-3-1_20261123-061550",
+    "submission_name": "Kompas3D AI assistant + KOMPAS-IR v2.3.1",
+    "submitter_name": "TruninDS",
+    "cad_score": 0.9817,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/truninds_kompas3d-ai-assistant-kompas-ir-v2-3-1_20261123-061550.zip"
+  },
+  "114": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9981,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "115": {
+    "submission_id": "anon-cad-01_probe-n81i1-allzup-53of81_20261125-082118",
+    "submission_name": "probe-n81i1-allzup-53of81",
+    "submitter_name": "anon-cad-01",
+    "cad_score": 0.9824,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/anon-cad-01_probe-n81i1-allzup-53of81_20261125-082118.zip"
+  },
+  "116": {
+    "submission_id": "standard-manufacturing-co_smc-harness-fable-5-2-max_20261111-165655",
+    "submission_name": "SMC Harness + Fable 5.2 Max",
+    "submitter_name": "Standard Manufacturing Co",
+    "cad_score": 0.9403,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/standard-manufacturing-co_smc-harness-fable-5-2-max_20261111-165655.zip"
+  },
+  "117": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9986,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "118": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.984,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "119": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9926,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "120": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.951,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "122": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9985,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "123": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9754,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "124": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9916,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "125": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9846,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "126": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9822,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "128": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9991,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "129": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.982,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "132": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9966,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "133": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9913,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "135": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9974,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "136": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9327,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "137": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9838,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "138": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9986,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "140": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9945,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "142": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.999,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "143": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9565,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "145": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9901,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "150": {
+    "submission_id": "standard-manufacturing-co_smc-harness-v1-2-fable-5-2-max_20261113-034752",
+    "submission_name": "SMC Harness v1.2 + Fable 5.2 Max",
+    "submitter_name": "Standard Manufacturing Co",
+    "cad_score": 0.9686,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/standard-manufacturing-co_smc-harness-v1-2-fable-5-2-max_20261113-034752.zip"
+  },
+  "201": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.8876,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "204": {
+    "submission_id": "godela_godela-modernized-agentic_20261109-183706",
+    "submission_name": "Godela - Modernized Agentic",
+    "submitter_name": "Godela",
+    "cad_score": 0.5239,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/godela_godela-modernized-agentic_20261109-183706.zip"
+  },
+  "206": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9726,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "208": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.6898,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "209": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.943,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "211": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.829,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "212": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9752,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "214": {
+    "submission_id": "xueqinglin_baseline-gpt-5-6-sol-build123d_20260819-035800",
+    "submission_name": "baseline_gpt-5.6-sol_build123d",
+    "submitter_name": "xueqinglin",
+    "cad_score": 0.9477,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/xueqinglin_baseline-gpt-5-6-sol-build123d_20260819-035800.zip"
+  },
+  "215": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.952,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "217": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9506,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "218": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9952,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "224": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.904,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "225": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.999,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "230": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.978,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "231": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9921,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "241": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.6042,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "242": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9383,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "245": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9991,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "248": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9575,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "250": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.8643,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "202": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.4,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "240": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.8731,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  },
+  "203": {
+    "submission_id": "johnsmith_cadexpert-harness-pytr_20261126-115103",
+    "submission_name": "CadExpert-Harness + PytR",
+    "submitter_name": "JohnSmith",
+    "cad_score": 0.9846,
+    "url": "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/submissions/johnsmith_cadexpert-harness-pytr_20261126-115103.zip"
+  }
+}
