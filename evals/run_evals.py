@@ -229,16 +229,22 @@ def _input_rate(prices: dict, model: str) -> float:
 
 
 def attempt_metrics(
-    attempts: list[dict] | None, prices: dict, recorded_cost: float | None = None
+    attempts: list[dict] | None,
+    prices: dict,
+    recorded_cost: float | None = None,
+    raw: list[dict] | None = None,
 ) -> dict:
     """First-shot rate, attempts-to-pass, and cost from one case's telemetry.
 
     `recorded_cost`, when given, is a billed session cost that replaces the
     `prompt_chars`-derived estimate; `cost_source` reports which was used.
+    `raw` (unfolded records) feeds `first_attempt_executable_rate`: the share of
+    parts whose first-written record, the wrapper's result, is a pass.
     """
     if attempts is None:
         return {
             "first_shot_rate": None,
+            "first_attempt_executable_rate": None,
             "mean_attempts_to_pass": None,
             "mean_step_runs": None,
             "cost_per_accepted_part_usd": None,
@@ -275,9 +281,15 @@ def attempt_metrics(
     else:
         cost_source = "estimate"
 
+    first_rec: dict[str, dict] = {}
+    for rec in raw if raw is not None else attempts:
+        first_rec.setdefault(rec["part_id"], rec)
+    executable = sum(r["outcome"] == "pass" for r in first_rec.values())
+
     n = len(parts)
     return {
         "first_shot_rate": first_shot / n if n else None,
+        "first_attempt_executable_rate": executable / n if n else None,
         "mean_attempts_to_pass": sum(attempts_to_pass) / n if n else None,
         "mean_step_runs": sum(r.get("step_runs", 0) for r in attempts) / n if n else None,
         "unpassed_parts": unpassed,
@@ -307,7 +319,12 @@ def score_case(case: str, run_dir: Path, prices: dict) -> dict:
 
     result = {
         "case": case,
-        **attempt_metrics(read_attempts(case_run_dir), prices, read_recorded_cost(case_run_dir)),
+        **attempt_metrics(
+            read_attempts(case_run_dir),
+            prices,
+            read_recorded_cost(case_run_dir),
+            read_attempt_records(case_run_dir),
+        ),
         **efficiency_metrics(case_run_dir),
         "asked_when_needed": None,
         "asked_when_not": None,
@@ -406,6 +423,7 @@ def aggregate(case_results: list[dict]) -> dict:
     return {
         "cases_scored": len(case_results),
         "first_shot_rate": mean_of("first_shot_rate"),
+        "first_attempt_executable_rate": mean_of("first_attempt_executable_rate"),
         "mean_attempts_to_pass": mean_of("mean_attempts_to_pass"),
         "mean_step_runs": mean_of("mean_step_runs"),
         "mean_chamfer_mm": sum(chamfer_vals) / len(chamfer_vals) if chamfer_vals else None,
@@ -435,10 +453,10 @@ def render_markdown(scorecard: dict) -> str:
         "",
         "Attempts count plan revisions; step runs are step-worker runs within them.",
         "",
-        "| case | first-shot | attempts-to-pass | step runs | wall s/attempt | renders "
+        "| case | first-shot | exec@1 | attempts-to-pass | step runs | wall s/attempt | renders "
         "| chamfer (mm) | overhang (mm2) | wall s total | cost/part (USD) | cost src "
         "| cost/baseline | wall/baseline |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in scorecard["cases"]:
         if "no_artifacts" not in r:
@@ -447,6 +465,7 @@ def render_markdown(scorecard: dict) -> str:
             chamfer_cell = "no artifacts" if r["no_artifacts"] else _fmt(r["mean_chamfer_mm"])
         lines.append(
             f"| {r['case']} | {_fmt(r['first_shot_rate'], 2)} "
+            f"| {_fmt(r.get('first_attempt_executable_rate'), 2)} "
             f"| {_fmt(r['mean_attempts_to_pass'], 2)} "
             f"| {_fmt(r.get('mean_step_runs'), 1)} "
             f"| {_na(r.get('mean_wall_s_per_attempt'), 1)} "
@@ -464,6 +483,7 @@ def render_markdown(scorecard: dict) -> str:
         "",
         f"**Aggregate** ({agg['cases_scored']} cases): "
         f"first-shot {_fmt(agg['first_shot_rate'], 2)}, "
+        f"exec@1 {_fmt(agg.get('first_attempt_executable_rate'), 2)}, "
         f"attempts-to-pass {_fmt(agg['mean_attempts_to_pass'], 2)}, "
         f"step runs {_fmt(agg.get('mean_step_runs'), 1)}, "
         f"chamfer {_fmt(agg['mean_chamfer_mm'])} mm ({agg['chamfer_cases']} cases), "

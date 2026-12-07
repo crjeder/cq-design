@@ -105,6 +105,35 @@ def test_base_plus_followup_counted_as_one_attempt(tmp_path):
     assert metrics["mean_attempts_to_pass"] == 2.0
 
 
+def test_executable_survives_visual_followup(tmp_path):
+    case_run = tmp_path / CASE
+    base = _record(1, "pass")
+    followup = {**base, "outcome": "fail", "error_types": ["visual_mismatch"]}
+    _write_attempts(case_run, [base, followup])
+    m = run_evals.attempt_metrics(
+        run_evals.read_attempts(case_run), _FLAT_10, raw=run_evals.read_attempt_records(case_run)
+    )
+    assert m["first_shot_rate"] == 0.0
+    assert m["first_attempt_executable_rate"] == 1.0
+
+
+def test_executable_zero_when_first_run_fails(tmp_path):
+    case_run = tmp_path / CASE
+    _write_attempts(case_run, [_record(1, "fail"), _record(2, "pass")])
+    m = run_evals.attempt_metrics(
+        run_evals.read_attempts(case_run), _FLAT_10, raw=run_evals.read_attempt_records(case_run)
+    )
+    assert m["first_attempt_executable_rate"] == 0.0
+
+
+def test_executable_none_without_telemetry():
+    assert run_evals.attempt_metrics(None, _FLAT_10)["first_attempt_executable_rate"] is None
+    agg = run_evals.aggregate(
+        [{"first_attempt_executable_rate": 1.0}, {"first_attempt_executable_rate": 0.0}]
+    )
+    assert agg["first_attempt_executable_rate"] == 0.5
+
+
 def test_part_ids_need_not_agree(tmp_path):
     case = "sliding-lid"
     golden_part = "sliding_lid"
