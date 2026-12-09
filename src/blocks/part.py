@@ -36,6 +36,7 @@ import cadquery as cq
 import plan_params
 import probes as pr
 from blocks.validate import load_inventory
+from cq_verify import edge_size_limit
 from interface_area import interface_area
 
 _VOLUME_EPS_MM3 = 1e-3
@@ -499,6 +500,14 @@ class Part:
                 ]
                 if not edges:
                     continue
+                limit, length = edge_size_limit(body.Edges(), edges)
+                if size >= limit:
+                    raise self._error(
+                        step,
+                        "finishing_probe_failed",
+                        f"{label}: {size} mm treatment >= limit {limit:.2f} mm set by a "
+                        f"{length:.2f} mm adjacent edge; reduce the plan edge size",
+                    )
                 try:
                     body = body.fillet(size, edges) if fillet else body.chamfer(size, None, edges)
                 except Exception as exc:

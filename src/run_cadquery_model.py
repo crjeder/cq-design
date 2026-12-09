@@ -156,6 +156,14 @@ _VERIFY_HINTS = {
         "too little material beside the hole — widen the wall, shrink the hole, or move "
         "it, until the ligament meets the minimum"
     ),
+    "cut_depth": (
+        "the cut is as deep as the body — reduce the depth below the stated extent, or "
+        "cut from the opposite face"
+    ),
+    "hole_outside_face": (
+        "the hole reaches past its face — move the centre inward by the radius, or shrink "
+        "the diameter, until the circle lies inside the face bounds"
+    ),
 }
 
 

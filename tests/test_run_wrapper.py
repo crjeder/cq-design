@@ -350,6 +350,8 @@ def test_translate_stderr_classifies_verify_markers():
         ("fillet_radius", "lid_rim"),
         ("chamfer_size", "lid_rim"),
         ("thin_ligament", "m5_boss"),
+        ("cut_depth", "pocket"),
+        ("hole_outside_face", "mount"),
     ):
         stderr = (
             "Traceback (most recent call last):\n"
@@ -406,6 +408,24 @@ def test_fillet_radius_end_to_end(tmp_path):
     assert data["errors"][0]["type"] == "fillet_radius"
     assert data["errors"][0]["hint"]
     assert sb[0]["label"] == "lid_rim"
+
+
+def test_cut_depth_end_to_end(tmp_path):
+    """An over-deep cut yields a typed cut_depth error, not an OCC exception."""
+    rc, data, sb = _run_typed_errors(
+        tmp_path,
+        "cut_depth.py",
+        "import cadquery as cq\n"
+        "from cq_verify import check_cut_depth\n"
+        "body = cq.Workplane('XY').box(20, 20, 5)\n"
+        "result = check_cut_depth(body, 6, 'Z', 'pocket').cut(cq.Workplane('XY').box(5, 5, 9))\n",
+        "cut_depth",
+    )
+    assert rc == 1
+    assert data["errors"][0]["type"] == "cut_depth"
+    assert data["errors"][0]["hint"]
+    assert all(e["type"] != "occ_exception" for e in data["errors"])
+    assert sb[0]["label"] == "pocket"
 
 
 def test_stage_mismatch_end_to_end(tmp_path):
