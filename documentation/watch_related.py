@@ -51,7 +51,7 @@ EXCLUDE = re.compile(
 )
 KERNEL = re.compile(r"cadquery|build123d|openscad|opencascade|\bocct?\b|b-?rep|text.to.cad", re.I)
 AI_WORD = re.compile(r"\bai\b|llm|agent|mcp|skill|claude|gpt|copilot", re.I)
-NOISE = re.compile(r"^(merge|chore|docs?|test|ci|style|build|bump|fix)\b", re.I)
+NOISE = re.compile(r"^(merge|chore|docs?|test|ci|style|build|bump|fix|perf|refactor|docs?|lint)\b", re.I)
 MAX_COMMITS = 30  # per project in the digest
 MAX_CANDIDATES = 40
 GH = re.compile(r"github\.com/([\w.-]+/[\w.-]+)")
