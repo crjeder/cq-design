@@ -22,6 +22,8 @@ named -- rather than downstream as a vague watertight/dimension symptom:
 - ``check_fillet`` / ``check_chamfer`` -- a fillet radius or chamfer length that cannot
   fit the adjacent edges, caught before OCC returns a vague construction error.
 - ``check_ligament`` -- too little material between a centered hole and the wall edge.
+- ``check_cut_depth`` -- a cut at least as deep as the body along its axis.
+- ``check_hole_on_face`` -- a hole circle reaching past the bounds of its face.
 
 All raise a single marked ``RuntimeError`` on failure and return their
 post-operation argument on success, so they sit inline in the build chain. The
@@ -334,14 +336,12 @@ def _edge_ends(edge) -> list:
     return uniq
 
 
-def _size_limit(body, selector) -> tuple[float, float]:
+def edge_size_limit(all_edges, sel) -> tuple[float, float]:
     """Smallest (limit, edge_length) a fillet/chamfer size must stay below.
 
-    For every edge sharing a vertex with a selected edge, the limit is its length,
-    halved when both of its ends touch some other selected edge.
+    For every edge of `all_edges` sharing a vertex with a selected edge in `sel`, the limit
+    is its length, halved when both of its ends touch some other selected edge.
     """
-    all_edges = _solid(body).Edges()
-    sel = all_edges if selector is None else body.edges(selector).vals()
     touched = [(e, _edge_ends(e)) for e in sel]
 
     def touches(vertex, skip) -> bool:
@@ -359,6 +359,12 @@ def _size_limit(body, selector) -> tuple[float, float]:
         limit = length / 2.0 if len(ends) == 2 and len(hit) == 2 else length
         best = min(best, (limit, length))
     return best
+
+
+def _size_limit(body, selector) -> tuple[float, float]:
+    all_edges = _solid(body).Edges()
+    sel = all_edges if selector is None else body.edges(selector).vals()
+    return edge_size_limit(all_edges, sel)
 
 
 def _check_size(kind: str, noun: str, body, size: float, selector, label: str):
@@ -394,3 +400,38 @@ def check_ligament(wall_mm: float, hole_d_mm: float, min_mm: float, label: str =
             f"(wall {wall_mm:.2f} mm, hole {hole_d_mm:.2f} mm)",
         )
     return ligament
+
+
+def check_cut_depth(body, depth: float, axis: str, label: str = ""):
+    """Raise if a cut of `depth` along `axis` (X/Y/Z) reaches the body's full extent there."""
+    bb = _solid(body).BoundingBox()
+    extent = {"X": bb.xlen, "Y": bb.ylen, "Z": bb.zlen}[axis]
+    if depth >= extent:
+        raise _fail(
+            "cut_depth",
+            label,
+            f"cut depth {depth:.2f} mm >= body extent {extent:.2f} mm along {axis}; "
+            f"keep the cut shallower than the body",
+        )
+    return body
+
+
+def check_hole_on_face(body, center, diameter: float, face_selector, label: str = ""):
+    """Raise if a hole circle at `center` (in the face plane) leaves the selected face's bounds."""
+    face = body.faces(face_selector).val()
+    bb = face.BoundingBox()
+    lo = [bb.xmin, bb.ymin, bb.zmin]
+    hi = [bb.xmax, bb.ymax, bb.zmax]
+    eps = 1e-6
+    axes = [a for a in range(3) if hi[a] - lo[a] > eps]  # the flat axis is the face normal
+    r = diameter / 2.0
+    for k, a in enumerate(axes):
+        if center[k] - r < lo[a] - eps or center[k] + r > hi[a] + eps:
+            raise _fail(
+                "hole_outside_face",
+                label,
+                f"hole centre {tuple(center)} d={diameter:.2f} mm reaches past the face "
+                f"bounds {[round(lo[i], 2) for i in axes]}..{[round(hi[i], 2) for i in axes]} "
+                f"(selector {face_selector!r})",
+            )
+    return body

@@ -186,6 +186,32 @@ def test_ligament():
     assert cq_verify.check_ligament(10, 5, 1.2, "m5_boss") == 2.5
 
 
+# ---- check_cut_depth / check_hole_on_face ----
+
+
+def test_cut_deeper_than_body_raises():
+    with pytest.raises(RuntimeError) as exc:
+        cq_verify.check_cut_depth(_box(), 6, "Z", "pocket")
+    assert "cq-verify:cut_depth:pocket" in str(exc.value)
+    assert "extent 5.00" in str(exc.value)
+
+
+def test_cut_within_body_returns_body():
+    body = _box()
+    assert cq_verify.check_cut_depth(body, 2, "Z", "pocket") is body
+
+
+def test_hole_overhanging_face_raises():
+    with pytest.raises(RuntimeError) as exc:
+        cq_verify.check_hole_on_face(_box(), (9, 0), 4, ">Z", "mount")
+    assert "cq-verify:hole_outside_face:mount" in str(exc.value)
+
+
+def test_hole_inside_face_returns_body():
+    body = _box()
+    assert cq_verify.check_hole_on_face(body, (0, 0), 4, ">Z", "mount") is body
+
+
 # ---- stage recorder ----
 
 

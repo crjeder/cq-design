@@ -369,6 +369,12 @@ def test_rotated_pose_chamfers_build_vertical_edges(plan, monkeypatch):
     assert removed == pytest.approx(4 * 0.5 * 5, rel=1e-3)
 
 
+def test_oversize_edge_treatment_fails_before_kernel(plan, monkeypatch):
+    part = _slab(plan, monkeypatch, [], {"vertical": 6.0})
+    with pytest.raises(RuntimeError, match=r"finishing_probe_failed.*plate\.vertical.*limit 5\.00"):
+        part.result()
+
+
 def test_chamfer_breaking_a_plan_probe_fails(plan, monkeypatch):
     rim = {
         "type": "union",
