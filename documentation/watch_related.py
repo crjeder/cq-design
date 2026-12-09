@@ -1,12 +1,14 @@
-"""Weekly check of the watchlist in related_projects.md (needs the gh CLI, logged in).
+"""Weekly check of related_projects.md (needs the gh CLI, logged in).
 
     python documentation/watch_related.py [days=7]
 
-1. Per watchlist repo: commit count, releases, and how many commit titles match KEYWORDS.
-2. Discovery: GitHub repo search for code-CAD / 3D-printing + AI repos pushed in the
-   window and not yet mentioned anywhere in related_projects.md; AEC, 2D-drafting and
-   proprietary-CAD repos are dropped, the rest ranked by domain-term hits, then stars.
-Both results are written between the watch:start / watch:end markers in the doc.
+1. Digest: for every GitHub project in the "Projects" table rated Medium or better
+   (Medium, Medium-High, High), list the commits and releases since the last run
+   -> related_digest.md. "Last run" is stored in that file; `days` is the first-run fallback.
+2. Candidates: GitHub repo search for code-CAD / 3D-printing + AI repos pushed since the last
+   run and not yet mentioned in related_projects.md; AEC, 2D-drafting and proprietary-CAD
+   repos are dropped. Each is rated by a heuristic -> related_candidates.md, and those rated
+   Medium or better are appended to the Projects table (which keeps them out of the next run).
 """
 
 import json
@@ -18,14 +20,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
-DOC = Path(__file__).with_name("related_projects.md")
-# Our open problems / wanted features; extend as TODO.md changes.
-KEYWORDS = re.compile(
-    r"fea\b|stress|wall.?thickness|thread|fillet|overhang|orientation|print.in.place|"
-    r"3mf|step|defeatur|repair|rollback|snapshot|undo|validat|verif|tolerance|clearance|"
-    r"token|clarif|multi.?color|slicer|printab",
-    re.I,
-)
+DIR = Path(__file__).parent
+DOC = DIR / "related_projects.md"
+DIGEST = DIR / "related_digest.md"
+CANDIDATES = DIR / "related_candidates.md"
 # Discovery: (query, min stars). Kernel / print + an AI word is rare enough to take 0-star
 # repos (most new projects are); generic "cad" and bare kernel / printing words need stars.
 KERNELS = ("cadquery", "build123d", "openscad", "opencascade")
@@ -52,8 +50,11 @@ EXCLUDE = re.compile(
     re.I,
 )
 KERNEL = re.compile(r"cadquery|build123d|openscad|opencascade|\bocct?\b|b-?rep|text.to.cad", re.I)
+AI_WORD = re.compile(r"\bai\b|llm|agent|mcp|skill|claude|gpt|copilot", re.I)
+NOISE = re.compile(r"^(merge|chore|docs?|test|ci|style|build|bump|release)\b", re.I)
+MAX_COMMITS = 30  # per project in the digest
 MAX_CANDIDATES = 40
-MARK = re.compile(r"(<!-- watch:start -->).*?(<!-- watch:end -->)", re.S)
+GH = re.compile(r"github\.com/([\w.-]+/[\w.-]+)")
 
 
 def gh(path, paginate=True):
@@ -66,31 +67,82 @@ def gh(path, paginate=True):
     return json.loads(re.sub(r"\]\s*\[", ",", out.stdout) or "[]")
 
 
-def watchlist(text):
-    section = text.split("## Watchlist", 1)[1].split("\n## ", 1)[0]
-    section = section.split("\n### ", 1)[0]  # skip generated blocks
-    return re.findall(r"github\.com/([\w.-]+/[\w.-]+)", section)
-
-
 def cell(s):
     return (s or "").replace("|", "/").replace("\n", " ")[:120]
+
+
+def split_projects(text):
+    """(head, projects section, tail) around the '## Projects' section."""
+    head, rest = text.split("\n## Projects", 1)
+    section, tail = rest.split("\n## ", 1)
+    return head, section, "\n## " + tail
+
+
+def rated_projects(section, minimum=("Medium", "High")):
+    repos = []
+    for line in section.splitlines():
+        cells = line.split(" | ")
+        if len(cells) > 3 and cells[2].startswith(minimum) and (m := GH.search(cells[0])):
+            repos.append(m[1])
+    return list(dict.fromkeys(repos))
+
+
+def rate(r, terms, blob):
+    """Heuristic rating; stars only break ties upward."""
+    score = 2 * bool(KERNEL.search(blob)) + bool(AI_WORD.search(blob)) + (len(terms) >= 3)
+    score += r["stargazers_count"] >= 25
+    return (
+        "Medium-High"
+        if score >= 4
+        else "Medium"
+        if score >= 3
+        else "Low-Medium"
+        if score == 2
+        else "Low"
+    )
 
 
 sys.stdout.reconfigure(errors="replace")  # type: ignore[union-attr]
 days = int(sys.argv[1]) if len(sys.argv) > 1 else 7
 text = DOC.read_text(encoding="utf-8")
 now = datetime.now(UTC)
-since = (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+fmt = "%Y-%m-%dT%H:%M:%SZ"
+prev = DIGEST.read_text(encoding="utf-8") if DIGEST.exists() else ""
+m = re.search(r"<!-- last-run: (\S+) -->", prev)
+since = m[1] if m else (now - timedelta(days=days)).strftime(fmt)
 
-watch = ["", "| Repository | Commits | Keyword hits | Releases |", "|---|---|---|---|"]
-for repo in dict.fromkeys(watchlist(text)):
+# --- 1. digest ---------------------------------------------------------------
+head, section, tail = split_projects(text)
+digest = [
+    f"<!-- last-run: {now.strftime(fmt)} -->",
+    "# Related projects: digest",
+    "",
+    f"New activity since {since} in projects rated Medium or better (commit titles; "
+    "chore/docs/test/ci/merge dropped). Generated by `watch_related.py`.",
+    "",
+]
+for repo in rated_projects(section):
     commits = gh(f"repos/{repo}/commits?since={since}&per_page=100")
     releases = [r for r in gh(f"repos/{repo}/releases?per_page=10") if r["published_at"] >= since]
-    hits = sum(bool(KEYWORDS.search(c["commit"]["message"].split("\n")[0])) for c in commits)
-    rel = ", ".join(f"[{r['tag_name']}]({r['html_url']})" for r in releases) or "-"
-    watch.append(f"| [{repo}](https://github.com/{repo}) | {len(commits)} | {hits} | {rel} |")
+    feats = [
+        c
+        for c in commits
+        if not NOISE.match(c["commit"]["message"].split("\n")[0]) and len(c["parents"]) < 2
+    ]
+    if not (feats or releases):
+        continue
+    digest += [f"## [{repo}](https://github.com/{repo}) ({len(commits)} commits)", ""]
+    digest += [f"- Release [{r['tag_name']}]({r['html_url']})" for r in releases]
+    for c in feats[:MAX_COMMITS]:
+        title = cell(c["commit"]["message"].split("\n")[0])
+        digest.append(f"- {title} ([{c['sha'][:7]}]({c['html_url']}))")
+    if len(feats) > MAX_COMMITS:
+        digest.append(f"- ... {len(feats) - MAX_COMMITS} more")
+    digest.append("")
+DIGEST.write_text("\n".join(digest), encoding="utf-8")
 
-known = {m.lower() for m in re.findall(r"github\.com/([\w.-]+/[\w.-]+)", MARK.sub("", text))}
+# --- 2. candidates -----------------------------------------------------------
+known = {m.lower() for m in GH.findall(text)}
 found = {}
 for q, stars in SEARCHES:
     time.sleep(2.1)  # search API allows 30 requests / minute
@@ -98,33 +150,40 @@ for q, stars in SEARCHES:
     res = gh(f"search/repositories?q={query}&sort=updated&per_page=100", paginate=False)
     for r in res["items"] if isinstance(res, dict) else []:
         blob = f"{r['full_name']} {r['description']} {' '.join(r['topics'])}"
-        terms = {re.sub(r"\W", "", m.lower()) for m in DOMAIN.findall(blob)}  # b-rep = brep
+        terms = {re.sub(r"\W", "", t.lower()) for t in DOMAIN.findall(blob)}  # b-rep = brep
         if r["full_name"].lower() in known or r["fork"] or not terms:
             continue
         if EXCLUDE.search(blob) and not KERNEL.search(blob):
             continue
-        found[r["full_name"]] = (r, terms)
-cands = sorted(found.values(), key=lambda x: (-len(x[1]), -x[0]["stargazers_count"]))
-disc = ["", "| Repository | Stars | Pushed | Matched | Description |", "|---|---|---|---|---|"]
-for r, terms in cands[:MAX_CANDIDATES]:
-    disc.append(
-        f"| [{r['full_name']}]({r['html_url']}) | {r['stargazers_count']} "
-        f"| {r['pushed_at'][:10]} | {', '.join(sorted(terms))} | {cell(r['description'])} |"
+        found[r["full_name"]] = (r, terms, rate(r, terms, blob))
+cands = sorted(found.values(), key=lambda x: (-len(x[1]), -x[0]["stargazers_count"]))[
+    :MAX_CANDIDATES
+]
+out = [
+    f"# Related projects: new candidates ({now:%Y-%m-%d}, pushed since {since[:10]})",
+    "",
+    "Not yet in related_projects.md. Rating is a heuristic (kernel / AI / domain terms, stars); "
+    "Medium or better were added to its Projects table.",
+    "",
+    "| Repository | Stars | Pushed | Matched | Rating | Description |",
+    "|---|---|---|---|---|---|",
+]
+rows = []
+for r, terms, rating in cands:
+    out.append(
+        f"| [{r['full_name']}]({r['html_url']}) | {r['stargazers_count']} | {r['pushed_at'][:10]} "
+        f"| {', '.join(sorted(terms))} | {rating} | {cell(r['description'])} |"
     )
+    if rating.startswith(("Medium", "High")):
+        rows.append(
+            f"| [{r['full_name']}]({r['html_url']}) | {cell(r['description'])} | {rating} "
+            f"| Auto-added {now:%Y-%m-%d}; review |"
+        )
+CANDIDATES.write_text("\n".join(out) + "\n", encoding="utf-8")
 
-block = "\n".join(
-    [
-        r"\1",
-        f"### Weekly check ({now:%Y-%m-%d}, last {days} days)",
-        *watch,
-        "",
-        f"### New candidate repositories ({now:%Y-%m-%d}, not yet listed in this file)",
-        *disc,
-        r"\2",
-    ]
-)
-new = MARK.sub(lambda m: block.replace(r"\1", m[1]).replace(r"\2", m[2]), text, count=1)
-if new == text and not MARK.search(text):
-    sys.exit("watch:start / watch:end markers missing in related_projects.md")
-DOC.write_text(new, encoding="utf-8")
-print("\n".join(watch + disc))
+if rows:
+    lines = section.rstrip("\n").splitlines()
+    last = max(i for i, ln in enumerate(lines) if ln.startswith("|"))
+    section = "\n".join(lines[: last + 1] + rows + lines[last + 1 :]) + "\n"
+    DOC.write_text(head + "\n## Projects" + section + tail, encoding="utf-8")
+print("\n".join(digest + [""] + out))
