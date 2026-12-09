@@ -9,14 +9,13 @@ already shaped the pipeline), `Medium-High`, `Medium` (a concrete transferable i
 
 ## Watchlist
 
-Most active project in the survey (by commit count; last checked 2026-12-02): re-check weekly with
-`python documentation/watch_related.py [days]` (needs `gh`; it reads this table, add rows to watch more).
-The script also searches GitHub for new code-CAD / 3D-printing + AI repos not yet mentioned in this
-file (AEC, 2D drafting and proprietary-CAD bridges dropped; ranked by domain-term hits, then stars) and
-writes both results between the `watch:` markers below (overwritten on each run). Rate a candidate by
-adding it to the Projects table, which also keeps it out of the next run.
+Run weekly: `python documentation/watch_related.py [days]` (needs `gh`). It writes
+[related_digest.md](related_digest.md) (new commits/releases since the last run for every Projects row
+rated Medium or better) and [related_candidates.md](related_candidates.md) (new code-CAD / 3D-printing
++ AI repos, heuristically rated; Medium or better are appended to the Projects table below).
+The table below is a static snapshot of the earlier watchlist (2026-12-02), no longer updated.
 
-<!-- watch:start -->
+
 | Project | Why watch | Activity (2026-12-02) |
 |---------|-----------|-----------------------|
 | [w1ne/kernelCAD-web](https://github.com/w1ne/kernelCAD-web) | Check if AI functionality is open source. Agent-native CAD with deterministic validation before visual review; may ship STEP vendor-hardware import or validation checks we lack | ~290 commits in 7 days (next: materializr, anvilate at ~46) |
@@ -115,7 +114,6 @@ adding it to the Projects table, which also keeps it out of the next run.
 | [Adam-CAD/CADAM](https://github.com/Adam-CAD/CADAM) | Local-first, UI web app with live parametric sliders. | 1 commits in 30 days |
 | [pfrankov/slicer-copilot](https://github.com/pfrankov/slicer-copilot) | Node CLI: an LLM proposes slicer-setting changes for a Bambu `.3mf` project, geometry untouched | 1 commits in 30 days |
 | [Text-to-CadQuery/Text-to-CadQuery](https://github.com/Text-to-CadQuery/Text-to-CadQuery) | Data annotation, model training, inference, and evaluation pipelines for CadQuery-based text-to-CAD. | 1 commits in 30 days |
-<!-- watch:end -->
 
 ## Projects
 
@@ -458,6 +456,44 @@ adding it to the Projects table, which also keeps it out of the next run.
 | [voyager67/KINETIQ-Machine-Simulation-Skills](https://github.com/voyager67/KINETIQ-Machine-Simulation-Skills) | 17 offline agent skills for machine simulation and interactive 3D engineering explainers | Low | Kinematic explainer visuals; this skill's `kinematic_check` already sweeps motion, nothing to take |
 | [orionsheep/inkwork-mechanical-drawing](https://github.com/orionsheep/inkwork-mechanical-drawing) | Agent skill + engine for line-art mechanical drawings (exploded assemblies, sections, first-angle three-view) | Low-Medium | Hidden-line-removal three-view and section line art is the open HLR drawing gap noted under cad-khana (`preview.py` renders tessellation, not HLR edges); check the engine for a reusable projection step |
 | [loumalouomega/KKSS](https://github.com/loumalouomega/KKSS) | Desktop pre/post-processing for Kratos Multiphysics simulations | None | Simulation front end; no relation to printable-part design |
+| [kaizensx/form-studio](https://github.com/kaizensx/form-studio) | The open-source AI CAD studio: describe anything, and an engineer-grade agent builds it as real, editable CAD in build12 | Medium-High | Auto-added 2026-12-09; review |
+| [mlgitdev/BambuForge](https://github.com/mlgitdev/BambuForge) | Autonomous Multi-Agent AI Spec-Driven CAD & Slicing Suite for Bambu Lab & FDM 3D Printers | Medium-High | Auto-added 2026-12-09; review |
+| [Hustilin-Y/cad-workshop](https://github.com/Hustilin-Y/cad-workshop) | Code-CAD for 3D printing: parametric parts in Python (build123d, manifold3d), STL remixing, printability checks, support | Medium-High | Auto-added 2026-12-09; review |
+| [CadQuery/cadquery](https://github.com/CadQuery/cadquery) | A python parametric CAD scripting framework based on OCCT | Medium-High | Auto-added 2026-12-09; review |
+| [CadQuery/CQ-editor](https://github.com/CadQuery/CQ-editor) | CadQuery GUI editor based on PyQT | Medium-High | Auto-added 2026-12-09; review |
+| [marklkasdorf-del/mold3d](https://github.com/marklkasdorf-del/mold3d) | AI that designs 3D prints that actually work, and checks them before you print. For Claude Code and Codex. Free, MIT. | Medium-High | Auto-added 2026-12-09; review |
+| [triluongmh-byte/cadsmith](https://github.com/triluongmh-byte/cadsmith) | Parametric CadQuery parts checked before you print: STEP/STL/3MF export, printability and fit checks, Bambu Lab plate la | Medium-High | Auto-added 2026-12-09; review |
+| [sikandervsn/cuba](https://github.com/sikandervsn/cuba) | Extremely light, superfast parametric CAD. 26 MB, opens in under a second, runs on everyday laptops. Agent first (MCP) w | Medium-High | Auto-added 2026-12-09; review |
+| [JohnnyTheTank/openscad-mcp-v2](https://github.com/JohnnyTheTank/openscad-mcp-v2) | Describe a part to your AI assistant, get a 3MF for your 3D printer: parametric OpenSCAD code, checked, rendered and sho | Medium-High | Auto-added 2026-12-09; review |
+| [TizianoCarpentieri/snapmaker_AI_Agent](https://github.com/TizianoCarpentieri/snapmaker_AI_Agent) | Adaptive AI 3D printing Agent Toolkit: describe a part in plain words, get verified parametric CAD & print-ready 3MF for | Medium-High | Auto-added 2026-12-09; review |
+| [Jackfeng-code/mech-cad-skill](https://github.com/Jackfeng-code/mech-cad-skill) | Adaptive mechanical CAD engineering harness for AI agents — 6 CAD engines, deterministic GB/T & ISO lookup, STEP/STL sta | Medium-High | Auto-added 2026-12-09; review |
+| [TheBeckeros/CAD4Ai](https://github.com/TheBeckeros/CAD4Ai) | Interactive 3D CAD workbench for Claude Code: exact B-rep STEP viewer, measuring, sections, parameter sliders, versions, | Medium-High | Auto-added 2026-12-09; review |
+| [TheTsungYing/ai-cad-workshop](https://github.com/TheTsungYing/ai-cad-workshop) | 用中文說出想做的零件，拿到量測過的 STEP 檔。給 Claude Code 與 Codex 的繁體中文 3D 列印工作室範本：需求訪談、參數化 CAD、STEP 回讀量測、FDM 可印性檢查與版本化交付。A Traditional Chi | Medium-High | Auto-added 2026-12-09; review |
+| [rynmccrmck/printable-cad-starter](https://github.com/rynmccrmck/printable-cad-starter) | Agent  skill and build123d starter workspace for designing 3D-printable parts, checking fit, rendering previews, and exp | Medium-High | Auto-added 2026-12-09; review |
+| [AdditiveCraftsman/additive-cad](https://github.com/AdditiveCraftsman/additive-cad) | Claude skill: design FDM 3D-printable parts from plain language with build123d; STL+STEP, spec assertions, printability  | Medium-High | Auto-added 2026-12-09; review |
+| [build123d/build123d](https://github.com/build123d/build123d) | A python CAD programming library | Medium-High | Auto-added 2026-12-09; review |
+| [jackharvest/shapecraft](https://github.com/jackharvest/shapecraft) | Open-source, local-first direct-modeling CAD for macOS, Windows and Linux. Opens STEP, IGES, STL, OBJ and .shapr files. | Medium-High | Auto-added 2026-12-09; review |
+| [richiewillmott/FreeShape](https://github.com/richiewillmott/FreeShape) | Free, offline, Onshape-style parametric CAD — parts, assemblies, drawings (DXF for AutoCAD) and sheet metal flat pattern | Medium-High | Auto-added 2026-12-09; review |
+| [limo-cad/Limo-CAD](https://github.com/limo-cad/Limo-CAD) | Local-first, open-source mechanical CAD | Medium-High | Auto-added 2026-12-09; review |
+| [tamaygz/tg_3d_modelling](https://github.com/tamaygz/tg_3d_modelling) | Parametric OpenSCAD models and a reusable 3D modelling library for customizable, print-ready designs with interactive br | Medium | Auto-added 2026-12-09; review |
+| [cadlesslab/Cadless](https://github.com/cadlesslab/Cadless) | Describe a part in plain language, get real parametric CAD back — an exact B-Rep solid you can export to STEP or STL. LL | Medium-High | Auto-added 2026-12-09; review |
+| [pamatcad/pamatcad](https://github.com/pamatcad/pamatcad) | PamatCAD is an open source parametric CAD/CAM application with a heavy emphasis on API interaction, automation and MCP s | Medium-High | Auto-added 2026-12-09; review |
+| [LouisBunt/formwerk](https://github.com/LouisBunt/formwerk) | CAD for 3D printing – direct modelling with OpenCascade, export for any slicer. Vibe-coded: written by AI agents. | Medium-High | Auto-added 2026-12-09; review |
+| [martin-gomola/jumpstart-3d-studio](https://github.com/martin-gomola/jumpstart-3d-studio) | Self-hosted JumpStart 3D: a browser CAD editor with a local MCP server, so Codex, Claude Code or Gemini can model parts, | Medium-High | Auto-added 2026-12-09; review |
+| [FreeCAD/FreeCAD](https://github.com/FreeCAD/FreeCAD) | Official source code of FreeCAD, a free and opensource multiplatform 3D parametric modeler. | Medium-High | Auto-added 2026-12-09; review |
+| [fougue/mayo](https://github.com/fougue/mayo) | 3D CAD viewer and converter based on Qt + OpenCascade | Medium-High | Auto-added 2026-12-09; review |
+| [andymai/occt-wasm](https://github.com/andymai/occt-wasm) | OpenCascade (OCCT) compiled to WebAssembly, with a TypeScript API and Web Worker support. It is the default kernel for b | Medium-High | Auto-added 2026-12-09; review |
+| [BreezeCAD/breezecad](https://github.com/BreezeCAD/breezecad) | Free offline parametric CAD — sketch, extrude, holes, threads. Fast on modest hardware. C++20 + OpenCASCADE. | Medium-High | Auto-added 2026-12-09; review |
+| [cheewee2000/cadgang](https://github.com/cheewee2000/cadgang) | CADgang — a CAD viewer and markup tool. Opens STEP, IGES, BREP, STL, OBJ, PLY, 3MF, glTF, FBX and DXF; sections, measure | Medium-High | Auto-added 2026-12-09; review |
+| [Labs9119/RazorCAD](https://github.com/Labs9119/RazorCAD) | RazorCAD - parametric 3D CAD for Windows | Medium-High | Auto-added 2026-12-09; review |
+| [madfam-org/yantra4d](https://github.com/madfam-org/yantra4d) | Open-source web platform for parametric OpenSCAD models. Upload .scad files, define a project.json manifest, and get a f | Medium | Auto-added 2026-12-09; review |
+| [Asil2004/MasterCAD-AI](https://github.com/Asil2004/MasterCAD-AI) | Turn 2D engineering drawings (DXF, PDF, images) into parametric 3D CAD models - CadQuery or SolidWorks | Medium-High | Auto-added 2026-12-09; review |
+| [benjaminard/layercad](https://github.com/benjaminard/layercad) | LayerCAD: AI-first, open-source CAD for 3D printing. Models as code, live preview, print checks, Bambu-ready 3MF, MCP fo | Medium-High | Auto-added 2026-12-09; review |
+| [himanshusaleria/3d-printing-skills](https://github.com/himanshusaleria/3d-printing-skills) | Claude Code skills for 3D printing: diagnose failed prints, check models, slice for Bambu Lab (A1, P1S, X1), design prin | Medium-High | Auto-added 2026-12-09; review |
+| [dcc-mcp/dcc-mcp-openscad](https://github.com/dcc-mcp/dcc-mcp-openscad) | OpenSCAD MCP adapter for AI agents to inspect and validate parametric models, export geometry and render PNG previews th | Medium-High | Auto-added 2026-12-09; review |
+| [mst-sg/mst-cad-mcp](https://github.com/mst-sg/mst-cad-mcp) | MIT-licensed MCP server for mechanical CAD: offline DXF/STEP inspection + deterministic 2D DXF/DWG to 3D B-Rep STEP prev | Medium-High | Auto-added 2026-12-09; review |
+| [dantinha/text-to-cad](https://github.com/dantinha/text-to-cad) | Natural-language to parametric 3D CAD engine with Three.js viewport, Zod-validated CSG IR, manifold-3d Worker, and binar | Medium | Auto-added 2026-12-09; review |
+| [wrong-nebula/sculta](https://github.com/wrong-nebula/sculta) | A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI | Medium-High | Auto-added 2026-12-09; review |
 
 ## Details
 
