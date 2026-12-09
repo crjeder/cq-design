@@ -13,7 +13,6 @@ Run weekly: `python documentation/watch_related.py [days]` (needs `gh`). It writ
 [related_digest.md](related_digest.md) (new commits/releases since the last run for every Projects row
 rated Medium or better) and [related_candidates.md](related_candidates.md) (new code-CAD / 3D-printing
 + AI repos, heuristically rated; Medium or better are appended to the Projects table below).
-The table below is a static snapshot of the earlier watchlist (2026-12-02), no longer updated.
 
 ## Projects
 
