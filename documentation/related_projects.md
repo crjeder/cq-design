@@ -15,125 +15,15 @@ rated Medium or better) and [related_candidates.md](related_candidates.md) (new 
 + AI repos, heuristically rated; Medium or better are appended to the Projects table below).
 The table below is a static snapshot of the earlier watchlist (2026-12-02), no longer updated.
 
-
-| Project | Why watch | Activity (2026-12-02) |
-|---------|-----------|-----------------------|
-| [w1ne/kernelCAD-web](https://github.com/w1ne/kernelCAD-web) | Check if AI functionality is open source. Agent-native CAD with deterministic validation before visual review; may ship STEP vendor-hardware import or validation checks we lack | ~290 commits in 7 days (next: materializr, anvilate at ~46) |
-| [andymai/brepjs](https://github.com/andymai/brepjs) | A CAD Kernel in TypeScript. B-Rep CAD on OCCT-wasm with a `brep verify` CLI agents run after writing a part; 46/46 gallery parts rebui... | 100+ commits in 30 days; releases brepjs-v20.29.0, brepjs-families-v0.16.1, brepjs-cad-v0.198.2 |
-| [google/three-live](https://github.com/google/three-live) | Three.js viewer runtime, not CAD. | 100+ commits in 30 days; releases v1.5.1, v1.5.0, v1.4.0 |
-| [ierehon1905/parcad](https://github.com/ierehon1905/parcad) | JS code-CAD on an exact kernel driven by Claude (hosted MCP): measures sizes and walls, swings hinges through their r... | 100+ commits in 30 days; releases v0.0.31, v0.0.30, v0.0.29 |
-| [jasonsutter87/sketchcraft](https://github.com/jasonsutter87/sketchcraft) | Free SketchUp-style push/pull modeler in Rust with CLI + MCP, "Fix model" and "Print check" (thin walls, overhangs, s... | 100+ commits in 30 days; releases v0.3.14, v0.3.13, v0.3.12 |
-| [JiangNanGenius/floe-agent](https://github.com/JiangNanGenius/floe-agent) | Mobile (iOS/iPadOS/Android) agent app with bridge companions | 100+ commits in 30 days; releases v1.8.90, v1.8.89, v1.8.80 |
-| [PartBuddy/partbuddy](https://github.com/PartBuddy/partbuddy) | Windows desktop app: AI assistant builds FDM parts step by step in the SolidCraft kernel, editable parameters, pre-sl... | 100+ commits in 30 days; releases v0.3.16, v0.3.15, v0.3.14 |
-| [pzfreo/quiddity](https://github.com/pzfreo/quiddity) | Deterministic geometry-only feature recognition for STEP / B-Rep (holes, counterbores, bosses, slots, pockets, ribs,... | 100+ commits in 30 days; releases v0.7.0, v0.7.0-rc.9, v0.7.0-rc.8 |
-| [tangency-labs/solidcraft](https://github.com/tangency-labs/solidcraft) | Open-source parametric CAD app in Rust (sketch + constraints + feature timeline), desktop/web, built-in MCP server | 100+ commits in 30 days; releases v0.54.0, v0.53.0-nightly.20261202.184.1, v0.53.0 |
-| [DIDSA-UK/DIDSA-CAD](https://github.com/DIDSA-UK/DIDSA-CAD) | GUI CAD / slicer apps, a Creo MCP bridge, a robot, a print-file library | 100+ commits in 30 days; releases client-debug-ccr-d91fda89-z7qkin, client-debug-ccr-d4c98754-soru61, client-debug-ccr-a19eba4d-gjxp41 |
-| [rtmandreyev/construct](https://github.com/rtmandreyev/construct) | Agent researches an object into one checked description: named parts at real sizes, joints, and per-dimension provena... | 100+ commits in 30 days; releases v1.3.2, v1.3.1, v1.3.0 |
-| [materializr-cad/materializr](https://github.com/materializr-cad/materializr) | Manual OpenCASCADE (B-rep) parametric CAD app for makers, C++/ImGui, not AI-driven | 100+ commits in 30 days; releases v1.8.0, v1.8.0-beta.6, v1.8.0-beta.5 |
-| [luisg0nc/torno](https://github.com/luisg0nc/torno) | Desktop workbench next to Claude Code: live build123d view, user pins notes to faces, agent gets the face ref and mea... | 100+ commits in 30 days; releases v0.2.4, v0.2.3, v0.2.2 |
-| [Paraxdev/FundaCAD](https://github.com/Paraxdev/FundaCAD) | AGPL parametric CAD app for 3D printing on Open CASCADE (sketch, constrain, STEP/STL/3MF), mid-rewrite | 100+ commits in 30 days; releases v1.0.739, v2-experimental, v1.0.718 |
-| [slicerx-oss/slicerx](https://github.com/slicerx-oss/slicerx) | Rust slicer/CAD core (not a fork, uses Orca/Prusa setting names), Apache-2.0, pre-alpha (started September 2026): `sx... | 100+ commits in 30 days; releases desktop-v0.2.19, engine-v0.2.10, desktop-v0.2.18 |
-| [partcad/partcad](https://github.com/partcad/partcad) | Package manager for hardware / manufacturable products across CAD kernels (CadQuery, build123d, OpenSCAD), YAML assem... | 100+ commits in 30 days; releases 0.10.43, 0.10.17, 0.9.20 |
-| [andrewbartels1/SolidworksMCP-python](https://github.com/andrewbartels1/SolidworksMCP-python) | MCP bridges to proprietary CAD (SolidWorks, AutoCAD, SketchUp) | 100+ commits in 30 days; releases v2.2.0, v2.1.0, v2.0.0 |
-| [Kai-Jungsthoefel/SOMA](https://github.com/Kai-Jungsthoefel/SOMA) | GPL-3.0 desktop app: any CLI agent (Claude Code / Codex / Gemini CLI) writes CadQuery, SOMA rebuilds and shows it; bu... | 100+ commits in 30 days; releases v1.1.0, v1.0.0, v0.11.0 |
-| [pietrobb/Ketchup](https://github.com/pietrobb/Ketchup) | Apache-2.0 Rust + OCCT 2D/3D modeler for furniture / timber / CNC: Starlark rule programs, MCP, undoable AI edits, cu... | 100+ commits in 30 days; releases v0.4.0, v0.3.3, v0.3.2 |
-| [prusa3d/PrusaSlicer](https://github.com/prusa3d/PrusaSlicer) | PrusaSlicer (AGPL) | 100+ commits in 30 days; releases version_3.0.0-alpha15, version_3.0.0-alpha14, version_3.0.0-alpha13 |
-| [codeofaxel/Kiln](https://github.com/codeofaxel/Kiln) | AGPL-3.0 MCP server (257 stars) that drives real printers (Bambu, Prusa, Klipper, OctoPrint): design, slice, queue, m... | 100+ commits in 30 days; releases v1.6.0, v1.5.1 |
-| [PhySpace/SimpleCADAPI](https://github.com/PhySpace/SimpleCADAPI) | Agent-native CAD SDK (own C++ OCC wheel, no CadQuery): functional API, notebook cells re-run by dependency, editor wr... | 100+ commits in 30 days; releases v2.3.0.post1, v2.3.0 |
-| [baney75/smoothstone](https://github.com/baney75/smoothstone) | MIT skill + `stone` CLI (OpenSCAD) letting a 1.7B local model make printable parts: the model never writes geometry,... | 100+ commits in 30 days |
-| [barocss/cad](https://github.com/barocss/cad) | TypeScript CAD system with its own B-rep/NURBS kernel, browser Studio, Viewer, agent tools | 100+ commits in 30 days |
-| [clay-good/anvilate](https://github.com/clay-good/anvilate) | Mechanical engineer assistant with DFM and structural checks. | 100+ commits in 30 days |
-| [CodeGraphContext/CodeGraphContext](https://github.com/CodeGraphContext/CodeGraphContext) | Code knowledge-graph MCP server / CLI | 100+ commits in 30 days |
-| [dkgv/cadpad](https://github.com/dkgv/cadpad) | macOS Tauri app for CadQuery projects: assistant, face/edge picking, rebuild, STEP/STL export, MCP for external agents | 100+ commits in 30 days |
-| [Kevoyuan/AgentSCAD](https://github.com/Kevoyuan/AgentSCAD) | NL -> validated OpenSCAD artifacts, cost-conscious progressive pipeline (generate once, validate deterministically, r... | 100+ commits in 30 days |
-| [maxk2222/cadx](https://github.com/maxk2222/cadx) | Local multimodal CAD agent (build123d): holes ray-checked for through-paths, `verify_spec` PASS / FAIL / UNVERIFIED,... | 100+ commits in 30 days |
-| [praditya0830-ai/Idris-ai](https://github.com/praditya0830-ai/Idris-ai) | Hosted engineering backend: requirements -> scored gearbox variants, assembly/BOM/drawings, 27 benchmarked FEA/modal/... | 100+ commits in 30 days |
-| [quintin-lee/SnapSCAD](https://github.com/quintin-lee/SnapSCAD) | Photo(s) -> VLM -> JSON spec -> OpenSCAD with compile self-heal, render-vs-photo review loop (3 rounds, regression gu... | 100+ commits in 30 days |
-| [Students-of-Local/smoothstone](https://github.com/Students-of-Local/smoothstone) | Skill + CLI so a 1.7B local model makes printable parts: it picks a tested OpenSCAD recipe and fills sizes, `stone` b... | 100+ commits in 30 days |
-| [varun29ankuS/Roshera-CAD](https://github.com/varun29ankuS/Roshera-CAD) | Rust B-Rep kernel exposed to LLM agents; every op returns a ten-part validity certificate (watertight, manifold, self... | 100+ commits in 30 days |
-| [pascalorg/editor](https://github.com/pascalorg/editor) | Architecture / BIM / construction tools | 98 commits in 30 days; releases @pascal-app/cli@1.1.6, @pascal-app/cli@1.1.5, @pascal-app/cli@1.1.4 |
-| [jingcheng-chen/rhinomcp](https://github.com/jingcheng-chen/rhinomcp) | Rhino 3D MCP server | 93 commits in 30 days; releases releases/0.5.1, releases/0.5.0 |
-| [Haruhi764/OmniCAD-Skill](https://github.com/Haruhi764/OmniCAD-Skill) | 2D drafting skills / DSLs (DXF/DWG, floor plans) | 88 commits in 30 days; releases v1.3.0, v1.2.0, v1.1.0 |
-| [Shpigford/nurb](https://github.com/Shpigford/nurb) | Agentic CAD app for 3D printing on OCCT B-rep (653 stars, license unclear): describe, live viewer with sliders, print... | 85 commits in 30 days; releases v1.16.0, v1.15.0, v1.14.1 |
-| [KingDragon8/cadwiz](https://github.com/KingDragon8/cadwiz) | FreeCAD panel for 3D-printer owners: Claude or ChatGPT edits real FreeCAD files, version history with step-back, mark... | 81 commits in 30 days; releases v1.1.0, v1.0.0, v0.9.12 |
-| [steenfeldt/mica-slicer](https://github.com/steenfeldt/mica-slicer) | Rust FFF slicer, AGPL-3.0, alpha: `mica` CLI + GUI with byte-identical G-code, reads PrusaSlicer INI and Orca JSON pr... | 79 commits in 30 days; releases v0.0.6, v0.0.5 |
-| [T-Crypt/replicator](https://github.com/T-Crypt/replicator) | Agent CAD stacks on their own kernel / language (build program, numpy JSON spec, build123d MCP, Manifold TS, command-... | 79 commits in 30 days; releases v0.1.0, preview-film |
-| [spkane/freecad-addon-robust-mcp-server](https://github.com/spkane/freecad-addon-robust-mcp-server) | FreeCAD MCP server + bridge workbench | 78 commits in 30 days; releases robust-mcp-workbench-v0.8.0, robust-mcp-server-v0.8.0, robust-mcp-workbench-v0.7.2 |
-| [ghbalf/freecad-ai](https://github.com/ghbalf/freecad-ai) | LGPL-2.1 FreeCAD workbench (alpha, 637 stars): chat dock, Plan / Act modes, 50 structured tools, user skills and hook... | 67 commits in 30 days; releases v0.35.0-alpha, v0.34.0-alpha |
-| [earthtojake/text-to-cad](https://github.com/earthtojake/text-to-cad) | build123d agent-skills library (CAD + URDF + G-code + DXF skills) for Claude / Codex | 65 commits in 30 days; releases v0.11.22, v0.11.21, v0.11.20 |
-| [TheSpaghettiDetective/obico-server](https://github.com/TheSpaghettiDetective/obico-server) | smart 3D printing platform | 63 commits in 30 days; releases 2026.11.27, 2026.11.26, 2026.11.22 |
-| [chisomobanzi/Serpentine3D](https://github.com/chisomobanzi/Serpentine3D) | Rhino-style NURBS modeler on OCC with drawing sheets and an assistant that checks the viewport | 62 commits in 30 days; releases v0.13.3, v0.13.2, v0.13.1 |
-| [paul356/KiCad-AI-Assistant](https://github.com/paul356/KiCad-AI-Assistant) | MIT KiCad 10 action plugin: in-app LLM chat plus a built-in MCP server over schematic / PCB / DRC / routing tools | 60 commits in 30 days; releases 0.2.15, 0.2.14, 0.2.13 |
-| [neka-nat/freecad-mcp](https://github.com/neka-nat/freecad-mcp) | MIT FreeCAD MCP server (3.1k stars, most-starred CAD MCP): create / edit models, run Python, inspect documents, FEM | 53 commits in 30 days |
-| [BelfrySCAD/BOSL2](https://github.com/BelfrySCAD/BOSL2) | OpenSCAD libraries | 51 commits in 30 days; releases v2.0.788, v2.0.787, v2.0.785 |
-| [jdilla1277/agentcad](https://github.com/jdilla1277/agentcad) | Apache-2.0 CAD CLI + MCP for coding agents (build123d default, CadQuery compatibility mode); execution, STEP / mesh e... | 49 commits in 30 days; releases v0.8.4, v0.8.3, v0.8.2 |
-| [idris-botics/stepscribe-cad](https://github.com/idris-botics/stepscribe-cad) | Deterministic offline STEP -> "LLM context pack": exact sizes, holes, patterns, standard parts, assembly relations, l... | 49 commits in 30 days; releases v2.1.0, v2.0.0 |
-| [pzfreo/build123d-mcp](https://github.com/pzfreo/build123d-mcp) | MCP server letting an assistant build a build123d part incrementally with render/measure/validate after every step ("... | 47 commits in 30 days; releases v0.4.0rc1, v0.4.0a1 |
-| [emirmrkaljevic/mesh2cad](https://github.com/emirmrkaljevic/mesh2cad) | transforms STL to CadQuery. MCP available | 46 commits in 30 days; releases v0.35.0, v0.34.0, v0.33.0 |
-| [Ultimaker/CuraEngine](https://github.com/Ultimaker/CuraEngine) | Cura slicing engine (AGPL) | 44 commits in 30 days |
-| [bertwinshine/shapebert-mcp](https://github.com/bertwinshine/shapebert-mcp) | MCP server + Claude skill for FreeCAD: classifies the engineering domain, asks for dimensions it must not guess, runs... | 39 commits in 30 days; releases v1.1.0, v1.0.0 |
-| [Sandflow-ai/sand3d](https://github.com/Sandflow-ai/sand3d) | Python library over Blender `bpy` for LLM-written 3D programs (profiles, joints, nature forms) | 38 commits in 30 days; releases v1.7.0, v1.6.3, v1.6.2 |
-| [Snapmaker/OrcaSlicer](https://github.com/Snapmaker/OrcaSlicer) | Snapmaker's OrcaSlicer fork for the U1: same engine, adds Snapmaker profiles, LAN/WAN device control, extra paint mod... | 36 commits in 30 days; releases v2.4.2, v2.4.2-alpha |
-| [Kemerd/claude-hardware-in-the-loop](https://github.com/Kemerd/claude-hardware-in-the-loop) | Claude Code skill + method for agent-built PCBs (KiCad), CadQuery enclosures and firmware, every claim checked by a g... | 36 commits in 30 days |
-| [mlightcad/awesome-cad](https://github.com/mlightcad/awesome-cad) | Curated lists | 33 commits in 30 days |
-| [leandrodaf/3d-new-era-ai](https://github.com/leandrodaf/3d-new-era-ai) | Rust home-design / floor-plan editor with a built-in MCP server (walls, furniture, lighting checks) | 27 commits in 30 days; releases v3.5.0, v3.4.1 |
-| [ColinE0/cad-parts](https://github.com/ColinE0/cad-parts) | Claude Code skill (Windows) for printable CadQuery parts: memory-capped build runner, watertight STL gate, STL must a... | 26 commits in 30 days |
-| [trikko/hackerscad](https://github.com/trikko/hackerscad) | New code-CAD languages, kernels and bindings (Rust, Haskell, Elixir, scan-to-CAD) | 25 commits in 30 days; releases nightly |
-| [anteloc/ldraw-nova](https://github.com/anteloc/ldraw-nova) | AGPL-3.0 agent tooling for generating LEGO (LDraw) models; per-stage timing metrics, "xray" inspection boards, part s... | 25 commits in 30 days |
-| [usman7384/scriber](https://github.com/usman7384/scriber) | Offline mechanical design agent: local Qwen writes a typed design IR, a compiler turns it into build123d B-rep, check... | 23 commits in 30 days |
-| [blwfish/freecad-mcp](https://github.com/blwfish/freecad-mcp) | FreeCAD MCP server (32 tools) framed as a "thinking partner", multi-instance via UUID sockets | 21 commits in 30 days; releases v8.7.0 |
-| [fyjgtddco/DSH-SW-and-CAD](https://github.com/fyjgtddco/DSH-SW-and-CAD) | DeepSeek Harness preset: interview -> SolidWorks model -> FEA -> drawings, gates in Python | 21 commits in 30 days |
-| [wzyn20051216/solidworks-automation-skill](https://github.com/wzyn20051216/solidworks-automation-skill) | MIT skill + MCP toolkit (1.5k stars) driving SolidWorks from Codex / Claude / Cursor with result verification | 20 commits in 30 days; releases v2.2.0, v2.1.1, v2.1.0 |
-| [dbt-ethz/tekto](https://github.com/dbt-ethz/tekto) | AI-first browser CAD playground: one function = one interactive sketch app; viewport markup resolved to objects, worl... | 19 commits in 30 days |
-| [AeroMatrix-M/claire](https://github.com/AeroMatrix-M/claire) | Proprietary Linux beta: AI parametric build123d CAD with Gmsh meshing, Kratos FEA and optional CFD | 18 commits in 30 days; releases v0.1.8-beta, v0.1.7-beta, v0.1.6-beta |
-| [OpenGeometry-io/OpenGeometry](https://github.com/OpenGeometry-io/OpenGeometry) | Rust/WASM B-rep kernel with a TypeScript SDK for Three.js | 17 commits in 30 days; releases v3.0.1, v3.0.0 |
-| [telecos/lib3mf_rust](https://github.com/telecos/lib3mf_rust) | lib3mf crate sample: 3MF -> per-layer PNG cross-sections, no G-code, MIT | 17 commits in 30 days |
-| [Masoudjafaripour/Vibe_CADing](https://github.com/Masoudjafaripour/Vibe_CADing) | Multi-agent generative pipeline: Planner / Retriever / Generator / Critic | 15 commits in 30 days |
-| [xiangechen/chili3d](https://github.com/xiangechen/chili3d) | AGPL-3.0 browser CAD (OCCT -> WebAssembly, Three.js) with a built-in LLM assistant that edits the same feature tree a... | 13 commits in 30 days |
-| [SSSSSia/CadAgent](https://github.com/SSSSSia/CadAgent) | An LLM Agent-powered FreeCAD workbench that generates and modifies 3D mechanical models through natural language desc... | 10 commits in 30 days |
-| [cadlab-agent-app/ai-cad-v0](https://github.com/cadlab-agent-app/ai-cad-v0) | Hugging Face demo: four fixed parametric templates (plate, bushing, bracket, enclosure), STEP/STL download, validity... | 8 commits in 30 days |
-| [tamer-afifi/3d-print-design-skill](https://github.com/tamer-afifi/3d-print-design-skill) | Claude skill for functional prints: intake of every hardware interface, numbered caliper measurements (three readings... | 7 commits in 30 days |
-| [Rocketmanwookie/FreeCAD-MCP-Workbench](https://github.com/Rocketmanwookie/FreeCAD-MCP-Workbench) | FreeCAD addon + MCP server for live build / inspect / animate / FEA from Claude Code etc. | 6 commits in 30 days; releases FreeCAD-MCP |
-| [Cai-aa/CAD-Agent-Hub](https://github.com/Cai-aa/CAD-Agent-Hub) | MIT MCP servers and Skills for CATIA, SolidWorks, Siemens NX, EPLAN, Fusion and ANSYS Workbench, plus build123d model... | 6 commits in 30 days |
-| [vanyu0710/Varen-AI-CAD](https://github.com/vanyu0710/Varen-AI-CAD) | AI CAD assembly agent (build123d/CadQuery), Windows closed beta | 5 commits in 30 days; releases v0.30.0-beta, v0.29.0-beta |
-| [JLay2026/partsmith](https://github.com/JLay2026/partsmith) | build123d behind REST + MCP: render, dimensioned 2D projections, cross-sections, validation, versioning, export | 5 commits in 30 days |
-| [kkppshuai-svg/ai-cad](https://github.com/kkppshuai-svg/ai-cad) | Local CadQuery workbench: extracts acceptance criteria from the request, judges them against build geometry as pass /... | 5 commits in 30 days |
-| [Pan-Chera/Multi-Agent-CAD](https://github.com/Pan-Chera/Multi-Agent-CAD) | Multi-Body Interlocking, Print-in-Place Constraints, Clearance Gap Tuning. | 5 commits in 30 days |
-| [CameronBrooks11/panel-cube-joints](https://github.com/CameronBrooks11/panel-cube-joints) | Parametric panel / cube joinery in OpenSCAD (base shell, connectors, cube cluster) | 4 commits in 30 days |
-| [Atmel2005/CAD-AI-Studio](https://github.com/Atmel2005/CAD-AI-Studio) | Windows PySide6 app: LLM calls CAD tools (build123d/OCC engine, FreeCAD, Solid Edge), auto printability check, STL/ST... | 3 commits in 30 days; releases v1.0.0 |
-| [AkytharPandaaa/PandaAidedDesign](https://github.com/AkytharPandaaa/PandaAidedDesign) | Collection of parametric OpenSCAD print models (cable-tie brackets, etc.) | 3 commits in 30 days |
-| [cyberchitta/cad-khana](https://github.com/cyberchitta/cad-khana) | build123d CLI / agent skill with a diagnostics-first (not vision-first) loop | 3 commits in 30 days |
-| [heyixuan2/bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai) | MIT agent skill for Bambu Lab printing: find models (MakerWorld / Printables), generate or design them, open in Bambu... | 3 commits in 30 days |
-| [sgenoud/replicad](https://github.com/sgenoud/replicad) | Browser code-CAD library on OCC (used by kernelCAD-web); VS Code viewer for CadQuery / build123d | 3 commits in 30 days |
-| [armpro24-blip/cad-cae-copilot](https://github.com/armpro24-blip/cad-cae-copilot) | Self-correcting agent loops with finite-element validation. | 2 commits in 30 days |
-| [flowful-ai/cad-skill](https://github.com/flowful-ai/cad-skill) | Claude Code / Agent Skill, CadQuery, Parametric Enclosures, FDM Design Rules. | 2 commits in 30 days |
-| [jhacksman/OpenSCAD-MCP-Server](https://github.com/jhacksman/OpenSCAD-MCP-Server) | OpenSCAD MCP server (prompt -> preview image + 3D file), "Devin's attempt" | 2 commits in 30 days |
-| [ThymeKeeper/fable-slicer](https://github.com/ThymeKeeper/fable-slicer) | Rust FFF slicer, AGPL-3.0, CLI + egui GUI, Klipper only, 3 printer profiles, toolchanger without purge tower | 2 commits in 30 days |
-| [yas1nsyed/CADomatic](https://github.com/yas1nsyed/CADomatic) | FreeCAD parametric Python script generation via Gemini | 2 commits in 30 days |
-| [harisharandangi/textocad](https://github.com/harisharandangi/textocad) | Text -> CadQuery or OpenSCAD+BOSL2 `build(params)` scripts with named dimensions; STEP/STL/GLB/3MF | 1 commits in 30 days; releases v1.0.0 |
-| [Adam-CAD/CADAM](https://github.com/Adam-CAD/CADAM) | Local-first, UI web app with live parametric sliders. | 1 commits in 30 days |
-| [pfrankov/slicer-copilot](https://github.com/pfrankov/slicer-copilot) | Node CLI: an LLM proposes slicer-setting changes for a Bambu `.3mf` project, geometry untouched | 1 commits in 30 days |
-| [Text-to-CadQuery/Text-to-CadQuery](https://github.com/Text-to-CadQuery/Text-to-CadQuery) | Data annotation, model training, inference, and evaluation pipelines for CadQuery-based text-to-CAD. | 1 commits in 30 days |
-
 ## Projects
 
 | Project | What it is | Rating | Ideas worth adapting / status |
 |---------|-----------|--------|-------------------------------|
-| https://github.com/mateustoin/3DRepor | | | |
+| https://github.com/mateustoin/3DReport | | | |
 | https://github.com/youttiao/agent-3d-lab | coding agents to create, validate, and convert mechanical 3D models.  | | |
 | https://github.com/anthonydaros/fatia-mcp | Fatia MCP is a TypeScript MCP server that prepares STL and 3MF models for Bambu Studio using natural-language assistants. It analyzes models and print settings, slices projects locally, compares configurations or printers, creates test/calibration projects, and can optionally forward mesh edits to Blender. | | | 
 | https://github.com/youttiao/agent-3d-lab | | | | 
-| Tripo AI | Fast AI 3D model generation for concept work | | |
-| 3D AI Studio | Best free AI 3D model generator to start with | | |
-| Meshy | The AI 3D model editor that wins on textures | | |
-| Sloyd | Parametric 3D model creator for game-ready assets | | |
-| 3D Model Maker | Creates 3D model files from a single photo | | |
-| Rodin | AI 3D model generator with the sharpest geometry | | |
-| Vizcom | Turns hand sketches into 3D models in minutes | | |
-| Spline | Generates 3D scenes built for the web | | |
-| Polycam | Floor plan and room scanning to 3D | | |
-| Kaedim | AI 3D model generation with a human quality pass | | |
-| TRELLIS | Free, open-source 3D model generator you run yourself | | |
+| [TRELLIS](https://trellis3d.net) | Free, open-source 3D model generator you run yourself | | |
 | [OrkiCAD](https://github.com/jlopfri921/OrkiCAD) | CAD and MCP | | |
 | https://github.com/aje35/print3d-skill | An open-source AI agent skill that gives any LLM-powered coding assistant full-stack 3D printing capabilities — from natural language design intent to a finished print. | |  |
 | https://github.com/builtbyd3v/Albie | AI Agent who can build CAD models | | |
@@ -559,6 +449,22 @@ The table below is a static snapshot of the earlier watchlist (2026-12-02), no l
 | [luthaitao/cad-drawing-to-3d](https://github.com/luthaitao/cad-drawing-to-3d) | 从 PDF/DWG/DXF 零件图自动生成三维模型：输出 GLB / STL / STEP(AP214)，纯 Python 零 CAD 依赖。半自动流程 + 独立内核校验。 | Medium-High | Auto-added 2026-12-09; review |
 | [3dprogramin/prompt-to-part](https://github.com/3dprogramin/prompt-to-part) | Describe it. Print it. AI parametric CAD: describe a part in plain words, tweak it with sliders, export STL or 3MF for y | Medium-High | Auto-added 2026-12-09; review |
 | [rellytechgame/Reverse3D-tool](https://github.com/rellytechgame/Reverse3D-tool) | Photos, plans and 3D scans to measured 3D models and parametric CAD (OpenSCAD/CadQuery), driven by your AI agent via MCP | Medium-High | Auto-added 2026-12-09; review |
+
+
+## Commercial offerings
+| Product | What it is | Rating | Ideas worth adapting / status |
+|---------|-----------|--------|-------------------------------|
+| Tripo AI | Fast AI 3D model generation for concept work | | |
+| 3D AI Studio | Best free AI 3D model generator to start with | | |
+| Meshy | The AI 3D model editor that wins on textures | | |
+| Sloyd | Parametric 3D model creator for game-ready assets | | |
+| 3D Model Maker | Creates 3D model files from a single photo | | |
+| Rodin | AI 3D model generator with the sharpest geometry | | |
+| Vizcom | Turns hand sketches into 3D models in minutes | | |
+| Spline | Generates 3D scenes built for the web | | |
+| [Polycam](https://poly.cam) | Floor plan and room scanning to 3D | | |
+| [Kaedim](https://www.kaedim3d.com/) | AI 3D model generation with a human quality pass | | |
+| [Hi3D](https://www.hi3d.ai) | | | |
 
 ## Details
 
