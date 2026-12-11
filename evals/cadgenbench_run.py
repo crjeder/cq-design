@@ -230,6 +230,9 @@ def run_fixture(
         )
     except subprocess.TimeoutExpired:
         print(f"  {fixture_dir.name}: timed out after {timeout_s}s", file=sys.stderr)
+        (work_dir / "timed_out.json").write_text(
+            json.dumps({"timeout_s": timeout_s}) + "\n", encoding="utf-8"
+        )
         return False
     try:
         env = json.loads(proc.stdout)
