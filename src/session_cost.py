@@ -22,7 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 _PRICES_PATH = Path(__file__).resolve().parent / "model_prices.json"
@@ -54,10 +54,11 @@ def _price_tokens(tokens: dict, prices: dict, model: str) -> float:
         print(f"session_cost: no price for model {model!r}, using default", file=sys.stderr)
     entry = prices.get(model, prices["default"])
     inp, out = entry["input"], entry["output"]
+    read_mult = entry.get("cache_read_mult", _CACHE_READ_MULT)
     return (
         tokens["input_tokens"] * inp
         + tokens["output_tokens"] * out
-        + tokens["cache_read_tokens"] * inp * _CACHE_READ_MULT
+        + tokens["cache_read_tokens"] * inp * read_mult
         + tokens["cache_creation_tokens"] * inp * _CACHE_CREATION_MULT
     ) / 1e6
 
@@ -135,7 +136,7 @@ def session_block(transcript: Path, prices: dict) -> dict:
 
     return {
         "transcript": str(transcript),
-        "last_update_ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "last_update_ts": datetime.now(UTC).isoformat(timespec="seconds"),
         "message_count": count,
         "totals": {**totals, "cost_usd": round(total_cost, 6)},
         "by_model": {k: _round(v) for k, v in by_model.items()},
