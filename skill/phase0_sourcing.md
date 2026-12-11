@@ -3,6 +3,8 @@
 Before designing anything from scratch, check whether a usable model already exists.
 A proven, printable model beats a from-scratch rebuild: it saves the full Phase 1-3
 token and iteration cost and inherits already-verified topology.
+A found model is someone's drawing of an object, not the object: a fit checked against it is
+not a fit against the real thing, so measure the real object where a mating fit matters.
 
 ## Entry conditions
 

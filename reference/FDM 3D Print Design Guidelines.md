@@ -14,6 +14,7 @@ Sources: house rules + Rahix, "Design for 3D-Printing" (blog.rahix.de/design-for
 - Reference printer: 0.4 mm nozzle, 0.2 mm layer height.
 - Expectable accuracy: ±0.1 mm per surface. Design for this; never exploit one printer's precision.
 - Clearance fit needs > 2x tolerance → ≥ 0.2 mm gap at baseline.
+- Fit clearances per fit type (press, snug, snap, sliding, loose) are the profile's `fit_clearance_mm`, resolved into each interface's `clearance_mm` by the planner; do not pick one here.
 
 ## Basic Dimension Rules
 <!-- applies_to: always -->
@@ -123,6 +124,7 @@ Priority order:
 - Horizontal hole (axis ∥ bed): roof overhangs. Use `teardrop_bore` (`^` peak, self-supporting).
   Small bores (~⌀4 mm) → teardrop point; large bores (~⌀10 mm+) → flat roof 0.4 mm ABOVE the
   true circle so bridge droop lands on-size.
+- Horizontal hole that must mate (a screw, pin or shaft): it prints undersized, so add the profile's `horizontal_hole_allowance_mm` (default 0.15) to its diameter. This is a size rule, separate from the roof shape above. Skip it when the slicer already applies `xy_hole_compensation`.
 - Vertical hole (axis ∥ Z): best accuracy, but the perimeter seam can shift the wall ~0.4 mm
   and move the centerline; a teardrop keeps the seam off the round wall.
 - Large opening: respect bridge span (≤ 20 mm reliable, ~50 mm with good cooling).

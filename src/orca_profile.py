@@ -42,6 +42,7 @@ MATERIALS = ("PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC")
 MATERIAL_ALIASES = {"PA6": "PA", "PA12": "PA", "PAHT": "PA", "PA66": "PA", "PCTG": "PETG"}
 NEVER_WRITTEN = (
     "fit_clearance_mm",
+    "horizontal_hole_allowance_mm",
     "constraints.wall_min_mm",
     "constraints.dimension_tolerance_mm",
     "constraints.bridge_max_mm",
