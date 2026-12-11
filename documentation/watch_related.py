@@ -51,7 +51,10 @@ EXCLUDE = re.compile(
 )
 KERNEL = re.compile(r"cadquery|build123d|openscad|opencascade|\bocct?\b|b-?rep|text.to.cad", re.I)
 AI_WORD = re.compile(r"\bai\b|llm|agent|mcp|skill|claude|gpt|copilot", re.I)
-NOISE = re.compile(r"^(merge|chore|docs?|tests?|ci|style|build|bump|fix|perf|refactor|docs?|lint|revise|deps|remove)\b", re.I)
+NOISE = re.compile(
+    r"^(merge|chore|docs?|tests?|ci|style|build|bump|fix|perf|refactor|docs?|lint|revise|deps|remove)\b",
+    re.I,
+)
 MAX_COMMITS = 30  # per project in the digest
 MAX_CANDIDATES = 40
 GH = re.compile(r"github\.com/([\w.-]+/[\w.-]+)")
@@ -142,7 +145,8 @@ for repo in rated_projects(section):
 DIGEST.write_text("\n".join(digest), encoding="utf-8")
 
 # --- 2. candidates -----------------------------------------------------------
-known = {m.lower() for m in GH.findall(text)}
+# strip prose punctuation / .git the GH pattern swallows ("github.com/a/b." -> a/b)
+known = {re.sub(r"(\.git)?\.*$", "", m).lower() for m in GH.findall(text)}
 found = {}
 for q, stars in SEARCHES:
     time.sleep(2.1)  # search API allows 30 requests / minute
