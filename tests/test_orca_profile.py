@@ -150,10 +150,12 @@ def test_process_list_only_compatible(profile):
 def test_calibration_fields_untouched(profile):
     p = load(profile)
     p["fit_clearance_mm"]["sliding"] = 0.3
+    p["horizontal_hole_allowance_mm"] = 0.2
     profile.write_text(json.dumps(p))
     do_import(profile)
     after = load(profile)
     assert after["fit_clearance_mm"]["sliding"] == 0.3
+    assert after["horizontal_hole_allowance_mm"] == 0.2
     assert after["constraints"]["wall_min_mm"] == p["constraints"]["wall_min_mm"]
     assert after["slicer"]["preferred_format"] == p["slicer"]["preferred_format"]
 
