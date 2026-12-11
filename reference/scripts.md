@@ -87,3 +87,6 @@ Kind `oracle` (`--request-file build/oracle_request.md`, default out `build/orac
 
 `token_budget.py report [--attempts build/attempts.jsonl]` prints `{parts: {<id>: {attempts, tokens, over}}, part_loop: {tokens, over}, limits, unknown_attempts: [{part_id, attempt}]}`. Tokens are `prompt_chars // 4` of the last record per `(part_id, attempt)`; an attempt without `prompt_chars` is listed in `unknown_attempts` and adds nothing. Estimates, not billed tokens (`build/cost.json` stays per session). Exit 0. `estimate_tokens` is adapted from CadAgent (MIT).
 
+## claude_envelope.py
+
+`output_token_error(env)` returns `{"field", "value"}` when a parsed `claude -p --output-format json` envelope shows the run ended on the output-token cap (currently `api_error == "max_output_tokens"`, observed with `CLAUDE_CODE_MAX_OUTPUT_TOKENS` set low; fixture `tests/fixtures/claude_envelope_max_output_tokens.json`), else `None`. `describe(name, hit)` formats the stderr message. Used by `evals/run_evals.py` and `evals/cadgenbench_run.py`, which add `output_token_limit` to `cost.json`.

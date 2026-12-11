@@ -65,6 +65,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     deliverables.py          # User-facing files, all in print pose: named 3MF, per-union/plate STL, STEP/OBJ/IGES/SCAD (called by build.py)
     estampo_export.py        # estampo.toml writer for `--formats estampo` (pure text; called by deliverables.py)
     build_template.py        # build.py template copied to build/; writes the preferred (or --formats) model files to out/
+    claude_envelope.py       # `claude -p` JSON envelope check: output_token_error -> {field, value} when the run hit the output-token cap
     log.py                   # Build-time logs: `attempt` (per-attempt log -> build/attempts.jsonl;
                              # fold_attempts, --hook PostToolUse entry point), `journal` (milestone
                              # log -> build/journal.md, see skill/resume.md), `request` (BUILD_PLAN.json's

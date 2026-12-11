@@ -47,6 +47,7 @@ EVALS_DIR = Path(__file__).parent
 REPO_ROOT = EVALS_DIR.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 import pipeline  # noqa: E402
+from claude_envelope import describe, output_token_error  # noqa: E402
 
 DATA_REPO = "HuggingAI4Engineering/cadgenbench-data"
 HF = "https://huggingface.co"
@@ -243,6 +244,10 @@ def run_fixture(
             return True
     keys = ("session_id", "num_turns", "duration_ms", "total_cost_usd", "usage", "modelUsage")
     cost = {k: env.get(k) for k in keys}
+    hit = output_token_error(env)
+    if hit:
+        print(f"  {describe(fixture_dir.name, hit)}", file=sys.stderr)
+        cost["output_token_limit"] = hit
     (work_dir / "cost.json").write_text(json.dumps(cost, indent=2) + "\n", encoding="utf-8")
     return False
 

@@ -62,6 +62,7 @@ CHAMFER_SAMPLES = 2000
 CHARS_PER_TOKEN = 4
 
 sys.path.insert(0, str(EVALS_DIR.parent / "src"))
+from claude_envelope import describe, output_token_error  # noqa: E402
 from log import fold_attempts  # noqa: E402
 from mesh_io import BRIDGE_MAX_MM, overhang_metrics  # noqa: E402
 
@@ -577,6 +578,10 @@ def generate_case(case: str, run_dir: Path, timeout_s: int) -> None:
         return
     keys = ("session_id", "num_turns", "duration_ms", "total_cost_usd", "usage")
     cost = {k: env.get(k) for k in keys}
+    hit = output_token_error(env)
+    if hit:
+        print(f"  {describe(case, hit)}", file=sys.stderr)
+        cost["output_token_limit"] = hit
     (case_run_dir / "cost.json").write_text(json.dumps(cost, indent=2) + "\n", encoding="utf-8")
 
 
