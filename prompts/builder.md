@@ -44,6 +44,14 @@ validate + render command after `--` and puts that result under `full`:
 {{VALIDATE_ARGS}}
 ```
 
+Exact numbers (a distance between two faces, a bore radius or diameter, a face area, volume, bbox)
+come from the B-rep, not from a preview. Pick faces by a build-pose point (nearest face), never an index:
+
+```bash
+uv run --project "{{SKILL_DIR}}" python "{{SKILL_DIR}}/src/measure_brep.py" measure build/{{PART_ID}}.py --kind distance --a 10,10,20 --b 10,10,0
+#   --kind distance|radius|diameter|bbox|volume|area; radius/diameter need --a on a cylinder or sphere wall
+```
+
 Run the command above verbatim: you may append cuts or details but never replace or drop the supplied `--feature` / `--sheet` / `--auto-sections` flags. A section printed `(informative: false)` shows no hole, notch or void: do not rely on it, pick another cut.
 
 Open the `*_sheet.png` first: one 2 x 2 sheet of at most 4 tiles, ranked by relevance (features the
