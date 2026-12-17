@@ -94,7 +94,7 @@ _OCC_HINT_DEFAULT = (
 
 # Runtime cq_verify helper failures surface as a RuntimeError whose message carries a
 # "[cq-verify:<kind>:<label>] <detail>" marker. Classify those into typed errors instead
-# of the generic occ_exception fallback so the fix loop knows the exact feature.
+# of the generic occ_exception fallback so the part loop knows the exact feature.
 _VERIFY_MARKER_RE = re.compile(r"\[cq-verify:(?P<kind>\w+):(?P<label>[^\]]*)\]\s*(?P<detail>.*)")
 
 _VERIFY_HINTS = {
