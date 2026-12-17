@@ -180,6 +180,7 @@ def _run_wrapper_check(
                 "disconnected_body",
                 "mesh_load_error",
                 "thin_interface_check_error",
+                "check_failed",
             )
             else "warning"
         )

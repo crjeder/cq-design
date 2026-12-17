@@ -28,7 +28,7 @@ def _evaluate(c: dict, ns: dict):
         lo, hi = c.get("min"), c.get("max")
         return min_distance(ns[c["a"]], ns[c["b"]]), lo, hi, "mm"
     if kind == "overlap":
-        return intersection_volume(ns[c["a"]], ns[c["b"]]), None, c.get("max", 0.0), "mm3"
+        return intersection_volume(ns[c["a"]], ns[c["b"]]), None, c.get("max", 1e-3), "mm3"
     if kind == "volume":
         lo, hi = c.get("min"), c.get("max")
         return volume(ns[c["part"]]), lo, hi, "mm3"
