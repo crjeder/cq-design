@@ -32,6 +32,14 @@ def main() -> None:
     # inside the script (e.g. reading a companion CSV) resolve as expected.
     ns = runpy.run_path(script_path, init_globals={"__file__": script_path})
 
+    if ns.get("CHECKS"):
+        from measure_brep import run_checks
+
+        failed = run_checks(ns["CHECKS"], ns)
+        if failed:
+            with open("checks_result.json", "w", encoding="utf-8") as f:
+                json.dump(failed, f)
+
     result = ns.get("result")
     if result is None:
         # Script exports its own files or has no geometry -- nothing to do.

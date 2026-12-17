@@ -766,6 +766,24 @@ def _brep_errors(run_dir: str) -> list[dict]:
     return errors
 
 
+def _check_errors(run_dir: str) -> list[dict]:
+    """One non-blocking check_failed entry per failed CHECKS item (none without a sidecar)."""
+    path = os.path.join(run_dir, "checks_result.json")
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        failed = json.load(f)
+    return [
+        {
+            "type": "check_failed",
+            "message": c["message"],
+            "hint": "fix the model so the check passes; never loosen, remove or rename the "
+            "bound to clear this warning",
+        }
+        for c in failed
+    ]
+
+
 def _handle_preview(args, script_path: str, skill_root: str, env: dict, result: dict) -> bool:
     """Render the preview into `result`. Returns True if rendering failed."""
     preview_paths, render_err = _render_preview(
@@ -1174,6 +1192,8 @@ def main():
             result["success"] = False
             _emit(args, result)
             sys.exit(1)
+
+        result["errors"].extend(_check_errors(run_dir))
 
         try:
             # Preview rendering via render_preview.py subprocess (CQ-native, no OpenGL)
