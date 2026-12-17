@@ -1,4 +1,17 @@
-"""B-rep measurements and the declarative CHECKS evaluator used by run_model_shim.py."""
+"""B-rep measurements, the declarative CHECKS evaluator used by run_model_shim.py, and a CLI.
+
+    measure_brep.py measure <script> --kind distance|radius|diameter|bbox|volume|area
+                    [--a x,y,z] [--b x,y,z] [--part UID]
+
+--a/--b pick the face nearest a build-pose point (never an index). Prints one JSON object.
+"""
+
+import argparse
+import json
+import os
+import runpy
+import sys
+import tempfile
 
 
 def _shape(x):
@@ -54,3 +67,137 @@ def run_checks(checks, ns: dict) -> list[dict]:
                 }
             )
     return failed
+
+
+def _fail(kind: str, etype: str, message: str, hint: str) -> int:
+    print(
+        json.dumps(
+            {
+                "success": False,
+                "kind": kind,
+                "value": None,
+                "unit": None,
+                "errors": [{"type": etype, "message": message, "hint": hint}],
+            }
+        )
+    )
+    return 1
+
+
+def _point(text: str) -> tuple[float, float, float]:
+    x, y, z = (float(v) for v in text.split(","))
+    return x, y, z
+
+
+def _nearest_face(shape, pt):
+    import cadquery as cq
+
+    v = cq.Vertex.makeVertex(*pt)
+    # nearest face; a point on an edge shared by several faces goes to the largest
+    return min(shape.Faces(), key=lambda f: (round(f.distance(v), 6), -f.Area()))
+
+
+def _face_info(face) -> dict:
+    c = face.Center()
+    return {"surface": face.geomType(), "area_mm2": face.Area(), "center": [c.x, c.y, c.z]}
+
+
+def _radius(face) -> float:
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+
+    surf = BRepAdaptor_Surface(face.wrapped)
+    kind = face.geomType()
+    if kind == "CYLINDER":
+        return surf.Cylinder().Radius()
+    if kind == "SPHERE":
+        return surf.Sphere().Radius()
+    raise ValueError(
+        f"the picked face is {kind}, not a cylinder or sphere; pick a point on the curved wall"
+    )
+
+
+def _load_shape(script: str, part: str | None):
+    script = os.path.abspath(script)
+    here = os.getcwd()
+    with tempfile.TemporaryDirectory() as tmp:
+        os.chdir(tmp)
+        try:
+            ns = runpy.run_path(script, init_globals={"__file__": script})
+        finally:
+            os.chdir(here)
+    result = ns.get("result")
+    if result is None:
+        raise ValueError("the script defines no `result`")
+    if isinstance(result, dict):
+        if part is None:
+            raise ValueError(f"result is a dict of unions; pass --part (one of {sorted(result)})")
+        result = result[part]
+    return _shape(result)
+
+
+def measure_cli(args) -> int:
+    kind = args.kind
+    try:
+        shape = _load_shape(args.script, args.part)
+        picked = []
+        value: object
+        if kind == "bbox":
+            bb = shape.BoundingBox()
+            value, unit = {"x_mm": bb.xlen, "y_mm": bb.ylen, "z_mm": bb.zlen}, "mm"
+        elif kind == "volume":
+            value, unit = shape.Volume(), "mm3"
+        elif kind == "area" and not args.a:
+            value, unit = shape.Area(), "mm2"
+        else:
+            if not args.a:
+                raise ValueError(f"--kind {kind} needs --a x,y,z")
+            fa = _nearest_face(shape, _point(args.a))
+            picked.append(_face_info(fa))
+            if kind == "area":
+                value, unit = fa.Area(), "mm2"
+            elif kind in ("radius", "diameter"):
+                value, unit = _radius(fa) * (2 if kind == "diameter" else 1), "mm"
+            else:
+                if not args.b:
+                    raise ValueError("--kind distance needs --a and --b")
+                fb = _nearest_face(shape, _point(args.b))
+                picked.append(_face_info(fb))
+                value, unit = fa.distance(fb), "mm"
+    except Exception as exc:
+        return _fail(
+            kind, "measure_error", str(exc), "check the script runs, --part and the x,y,z points"
+        )
+    print(
+        json.dumps(
+            {
+                "success": True,
+                "kind": kind,
+                "value": value,
+                "unit": unit,
+                "faces": picked,
+                "errors": [],
+            }
+        )
+    )
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    m = sub.add_parser("measure")
+    m.add_argument("script")
+    m.add_argument(
+        "--kind",
+        required=True,
+        choices=["distance", "radius", "diameter", "bbox", "volume", "area"],
+    )
+    m.add_argument("--a", help="x,y,z build-pose point; picks the nearest face")
+    m.add_argument("--b", help="second point (distance)")
+    m.add_argument("--part", help="union id when result is a dict")
+    args = ap.parse_args(argv)
+    return measure_cli(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

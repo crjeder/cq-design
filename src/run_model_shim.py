@@ -56,9 +56,13 @@ def main() -> None:
     from mesh_gate import mesh_gate_error
 
     checks = {}
+    exact = {}
     for uid, wp in bodies.items():
         shape = wp.val() if hasattr(wp, "val") else wp
         checks[uid] = brep_statuses(shape.wrapped)
+        if not checks[uid]:
+            bb = shape.BoundingBox()
+            exact[uid] = {"bbox": [bb.xlen, bb.ylen, bb.zlen], "volume_mm3": shape.Volume()}
         # grader-equivalent STEP mesh gate, only meaningful on a BRep-valid body
         if not checks[uid]:
             reason = mesh_gate_error(shape.wrapped)
@@ -66,6 +70,8 @@ def main() -> None:
                 checks[uid] = [f"Mesh: {reason}"]
     with open("brep_check.json", "w", encoding="utf-8") as f:
         json.dump(checks, f)
+    with open("brep_geometry.json", "w", encoding="utf-8") as f:
+        json.dump(exact, f)
 
     # --deliver without --print-rotate: write the delivery formats from this load instead of
     # having the wrapper import the script a second time. The wrapper reads the manifest.

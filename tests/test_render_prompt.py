@@ -134,6 +134,16 @@ def test_render_builder_checks_dims_only_on_final_stage():
     assert "--expected-dims 80,50,4" in final_block
 
 
+def test_builder_and_audit_prompts_carry_measure_command(tmp_path):
+    plan, part = _plan()
+    text, _ = rp.render_builder(plan, part, None, None)
+    assert 'measure_brep.py" measure build/lid.py' in text
+    script = tmp_path / "lid.py"
+    script.write_text("result = None\n", encoding="utf-8")
+    audit = rp.render_audit(plan, part, script, [])
+    assert "measure_brep.py" in audit and script.as_posix() in audit and "{{" not in audit
+
+
 def test_builder_cli_prints_configured_model(tmp_path, monkeypatch, capsys):
     plan, _ = _plan()
     (tmp_path / "BUILD_PLAN.json").write_text(json.dumps(plan), encoding="utf-8")

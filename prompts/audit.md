@@ -63,7 +63,10 @@ then asked to render the missing section or detail.
 - A `no` on group 3 alone is **advisory**. It becomes blocking only when the same
   discrepancy also fails a group 1 or 2 question; cite the request phrase there.
 - A deliberate choice recorded in the plan is a pass. Exact numbers (wall thickness,
-  bbox, overhang) are checked by programs; do not estimate them from pixels.
+  bbox, overhang) are checked by programs; do not estimate them from pixels. For an exact
+  distance, radius, diameter, area or volume run
+  `uv run --project "{{SKILL_DIR}}" python "{{SKILL_DIR}}/src/measure_brep.py" measure {{SCRIPT}} --kind <distance|radius|diameter|bbox|volume|area> [--a x,y,z] [--b x,y,z]`
+  (points are build-pose; each picks the nearest face). It prints numbers only.
 - A section that legitimately crosses no feature is a pass. A `WARNING: cross-section
   ... failed` makes that view unavailable, not a fail.
 - Report every other discrepancy you notice, however unsure, as an advisory finding.
