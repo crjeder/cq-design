@@ -1,32 +1,26 @@
 #!/usr/bin/env python3
 """Render the name-labeled five-view reference image of a part.
 
-Usage:
-    python3 render_labeled.py preview/design.stl preview/design.features.json \
-        [out.png] [--name holder] [--plan BUILD_PLAN.json]
-
-Reads the designed-pose STL and the feature record written by `export_design_stl.py`
-and draws South / above / below / isometric / West views with a coloured name label,
-leader line and anchor dot per feature, a legend and a footer. Anchors come from each
-feature's recorded geometry change and the z-buffer (a feature is labeled only where it
-is visible); label boxes are placed outward from the anchor and de-overlapped, so no
-position is authored by hand. Prints one JSON object `{success, png, labeled, hidden,
-errors}`; exit 0 on success, 1 on failure.
+`render_labeled(mesh, features, out_png, ...)` takes the designed-pose mesh and feature
+records returned by `export_design_stl.export_design_stl` and draws South / above / below /
+isometric / West views with a coloured name label, leader line and anchor dot per feature,
+a legend and a footer. Anchors come from each feature's recorded geometry change and the
+z-buffer (a feature is labeled only where it is visible); label boxes are placed outward
+from the anchor and de-overlapped, so no position is authored by hand. The PNG carries the
+source script hash in a text chunk (`png_source_hash`) so a build can skip an unchanged part.
 """
 
-import argparse
 import json
 import os
-import sys
-from typing import cast
 
 import numpy as np
-import trimesh
 from PIL import Image, ImageDraw
+from PIL.PngImagePlugin import PngInfo
 
 import zbuffer
 from preview import _BG_COLOR, _EDGE_RGB, _get_font
 
+HASH_KEY = "cq_source_hash"
 WIDTH = 1800
 GUTTER = 20
 FULL_W = WIDTH - 2 * GUTTER
@@ -267,14 +261,20 @@ def build_vocabulary(features, interfaces):
     return out
 
 
-def render_labeled(stl, features_path, out_png, name="design", plan=None):
+def png_source_hash(png):
+    """The script hash stored in a labeled PNG by `render_labeled`, or None."""
+    try:
+        with Image.open(png) as img:
+            return img.info.get(HASH_KEY)
+    except (OSError, AttributeError):
+        return None
+
+
+def render_labeled(mesh, features, out_png, name="design", plan=None, source_hash=None):
     """Write the labeled five-view PNG; return `{labeled, hidden}` feature-name lists."""
-    mesh = cast(trimesh.Trimesh, trimesh.load(stl, force="mesh"))
     tri = np.asarray(mesh.triangles, dtype=np.float64)
     nrm = np.asarray(mesh.face_normals, dtype=np.float64)
     cen = tri.mean(axis=1)
-    with open(features_path) as f:
-        features = json.load(f).get("features", [])
     feats = build_vocabulary(features, _plan_interfaces(plan) if plan else {})
     fonts = (_get_font(15), _get_font(20), _get_font(13))
 
@@ -325,40 +325,11 @@ def render_labeled(stl, features_path, out_png, name="design", plan=None):
         anchor="mm",
     )
     os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
-    canvas.save(out_png)
+    info = PngInfo()
+    if source_hash:
+        info.add_text(HASH_KEY, source_hash)
+    canvas.save(out_png, pnginfo=info)
     return {
         "labeled": [f["name"] for i, f in enumerate(feats) if i in labeled_any],
         "hidden": [f["name"] for i, f in enumerate(feats) if i not in labeled_any],
     }
-
-
-def main() -> None:
-    """CLI entry point."""
-    p = argparse.ArgumentParser(description="Render the name-labeled five-view preview")
-    p.add_argument("stl")
-    p.add_argument("features")
-    p.add_argument("out", nargs="?", default=None)
-    p.add_argument("--name", default="design", help="part name for the title and default file name")
-    p.add_argument("--plan", default=None, help="BUILD_PLAN.json for legend descriptions")
-    a = p.parse_args()
-    out = a.out or os.path.join(os.path.dirname(a.stl) or ".", f"{a.name}_preview_labeled.png")
-    try:
-        res = render_labeled(a.stl, a.features, out, a.name, a.plan)
-    except Exception as exc:  # report through the JSON contract, not a traceback
-        print(
-            json.dumps(
-                {
-                    "success": False,
-                    "png": None,
-                    "labeled": [],
-                    "hidden": [],
-                    "errors": [{"type": "render_error", "message": str(exc), "hint": ""}],
-                }
-            )
-        )
-        sys.exit(1)
-    print(json.dumps({"success": True, "png": out, **res, "errors": []}))
-
-
-if __name__ == "__main__":
-    main()

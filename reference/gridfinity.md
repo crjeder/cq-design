@@ -107,7 +107,7 @@ Print bed-down, in the modelled orientation, no supports:
 | `gridfinity_socket_cutter(cols, rows, ...)` | just the sockets, to cut into a custom plate/drawer/panel |
 | `gridfinity_dimensions(cols, rows, height_u)` | the numbers without the geometry, for plans and mating parts |
 | `gridfinity_units_for(l, w, h)` | smallest bin, in units, that holds an object of that size |
-| `python src/gridfinity_check.py --script <part.py>` | conformance check: grid, height, foot profile, and mating against reference standard geometry |
+| `gridfinity_check.run_gridfinity_check(script)` (run by `quality_gate.py`; no CLI) | conformance check: grid, height, foot profile, and mating against reference standard geometry |
 
 ## Sources
 

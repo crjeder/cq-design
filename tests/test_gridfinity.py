@@ -7,10 +7,7 @@ pitch, height unit, foot profile, stacking clearance. If one of them starts fail
 parts stopped fitting the ecosystem -- that is the whole point of the module.
 """
 
-import json
 import os
-import subprocess
-import sys
 
 import cadquery as cq
 import pytest
@@ -352,20 +349,12 @@ def test_gate_stage_runs_only_for_gridfinity_parts(tmp_path):
     assert any(i["type"].startswith("gridfinity_") for i in issues)
 
 
-def test_check_cli_reports_and_exits(tmp_path):
+def test_check_reports_detected_block(tmp_path):
     script = _write(
         tmp_path,
         "cli_bin.py",
         "from blocks import gridfinity_bin\nresult = gridfinity_bin(1, 1, 3)\n",
     )
-    env = {**os.environ, "PYTHONPATH": SRC}
-    proc = subprocess.run(
-        [sys.executable, os.path.join(SRC, "gridfinity_check.py"), "--script", str(script)],
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-    assert proc.returncode == 0, proc.stderr
-    payload = json.loads(proc.stdout)
-    assert payload["issues"] == []
-    assert payload["detected"]["cli_bin"]["cols"] == 1
+    issues, detected = run_gridfinity_check(str(script))
+    assert issues == []
+    assert detected["cli_bin"]["cols"] == 1

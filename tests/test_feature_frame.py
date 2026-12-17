@@ -1,7 +1,4 @@
-import json
 import os
-import subprocess
-import sys
 
 import cadquery as cq
 
@@ -53,23 +50,6 @@ def test_bottom_feature_flips_sign():
 def test_no_geometry_near_position():
     shape = cq.Workplane("XY").box(10, 10, 10).val()
     assert _frame(shape, (100, 100, 100), diameter_mm=4) is None
-
-
-def test_cli(tmp_path):
-    script = tmp_path / "m.py"
-    script.write_text(
-        "import cadquery as cq\n"
-        "result = cq.Workplane('XY').box(60,40,3,centered=(True,True,False))"
-        ".faces('>Z').workplane().center(10,5).hole(5)\n"
-    )
-    cmd = [sys.executable, os.path.join(SRC, "feature_frame.py"), str(script)]
-    out = subprocess.run(
-        [*cmd, "--center", "10,5,1.5", "--diameter", "5"], capture_output=True, text=True, cwd=SRC
-    )
-    assert out.returncode == 0, out.stderr
-    assert json.loads(out.stdout)["normal"] == [0, 0, 1]
-    far = subprocess.run([*cmd, "--center", "500,500,500"], capture_output=True, text=True, cwd=SRC)
-    assert json.loads(far.stdout) == {"located": False}
 
 
 def test_port_in_side_wall_ignores_larger_floor_face():

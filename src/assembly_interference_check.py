@@ -31,7 +31,6 @@ from units import (
     iter_unions,
     make_issue,
     member_union,
-    run_stl_dir_check_cli,
     stl_path,
 )
 
@@ -175,17 +174,3 @@ def run_assembly_interference_check(
         if volume > OVERLAP_TOL_MM3:
             issues.append(_overlap_issue(a, b, volume))
     return issues
-
-
-def main() -> None:
-    run_stl_dir_check_cli(
-        "All-pairs rest-pose interference validation",
-        "Directory holding exported <union_id>.stl files",
-        run_assembly_interference_check,
-    )
-
-
-if __name__ == "__main__":
-    from log import timed_cli
-
-    timed_cli("assembly_interference_check", main)

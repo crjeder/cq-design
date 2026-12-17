@@ -434,7 +434,7 @@ def test_build_py_writes_labeled_preview_and_reuses_it(tmp_path, skill_src):
     env = {k: v for k, v in os.environ.items() if k != "CQ_NO_LABELED_PREVIEW"}
     first = _run(build_dir, env)
     assert first.returncode == 0, first.stderr
-    assert png.exists() and (tmp_path / "preview" / "base_design.stl").exists()
+    assert png.exists() and not (tmp_path / "preview" / "base_design.stl").exists()
     stamp = png.stat().st_mtime_ns
 
     assert _run(build_dir, env).returncode == 0

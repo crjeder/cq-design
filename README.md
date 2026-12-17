@@ -291,11 +291,7 @@ uv run python src/run_cadquery_model.py part.py --deliver --formats stl,step --o
 
 **`script_lint.py <script>`**: AST pre-flight lint, no options.
 
-**`edge_treatment_check.py`**: `--script` **(req)**, `--orientations FILE` (omit to classify in the build pose).
-**`feature_presence_check.py`**: `--script` **(req)**.
-**`gridfinity_check.py`**: `--script` **(req)**, `--kind {auto,bin,baseplate}` (default `auto`), `--cells COLSxROWS` (default: read from the footprint).
-
-**Whole-model checks** `kinematic_check.py`, `plate_clearance_check.py`, `keep_out_check.py` share `--plan` **(req)**, `--stl-dir` **(req)**, `--parts-dir` (detects STLs stale relative to their scripts; omit to skip). `kinematic_check.py` adds `--penetration-tol-mm3` (default 0.1) and `--inventory FILE`.
+The per-part and whole-model checks (`edge_treatment_check`, `feature_presence_check`, `gridfinity_check`, `kinematic_check`, `plate_clearance_check`, `keep_out_check`, `assembly_interference_check`) have no CLI: `quality_gate.py` imports and runs them.
 
 **`minimal_cutout_search.py <script>`**: `--param NAME` **(req)**, `--plan` **(req)**, `--part` **(req)**, `--joint-id` **(req)**, `--stl-dir` **(req)**, `--lo` **(req)** (bound that must still collide), `--hi` **(req)** (bound that must already clear), `--tolerance-mm` (0.1), `--margin-mm` (0.2), `--apply` (write the value back into the script).
 

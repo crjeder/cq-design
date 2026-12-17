@@ -18,8 +18,7 @@ import json
 import math
 import os
 import re
-import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from typing import Any
 
 KEEP_OUT_KEY = "keep_out"
@@ -93,59 +92,6 @@ def layer_height_mm(plan: dict, plan_path: str | None) -> float:
 def add_plan_argument(parser: argparse.ArgumentParser) -> None:
     """Add the `--plan` argument shared by every check-stage CLI entry point."""
     parser.add_argument("--plan", required=True, help="Path to BUILD_PLAN.json")
-
-
-def add_stl_dir_argument(parser: argparse.ArgumentParser, help: str) -> None:
-    """Add the `--stl-dir` argument shared by the STL-comparing check-stage CLIs
-    (`keep_out_check`, `plate_clearance_check`, `kinematic_check`), each with its own
-    stage-specific `help` text."""
-    parser.add_argument("--stl-dir", required=True, help=help)
-
-
-def add_parts_dir_argument(parser: argparse.ArgumentParser) -> None:
-    """Add the optional `--parts-dir` argument shared by the STL-comparing check-stage CLIs,
-    enabling the stale-export freshness check against the current part scripts. Omitting it
-    degrades that check to `check_skipped` rather than blocking the rest of the stage."""
-    parser.add_argument(
-        "--parts-dir",
-        default=None,
-        help="Directory of current <part_id>.py scripts, to detect an exported STL that is "
-        "stale relative to its source script (omit to skip the freshness check)",
-    )
-
-
-def emit_issues(issues: list[dict], *, fail_on_error: bool = True) -> None:
-    """Print `{"issues": issues}` and exit. Shared CLI tail for every check stage that
-    reports the quality-gate issue contract: exit 1 if any issue is `severity: "error"`
-    and `fail_on_error` (the default), else exit 0."""
-    print(json.dumps({"issues": issues}, indent=2))
-    if not fail_on_error:
-        sys.exit(0)
-    has_error = any(i["severity"] == "error" for i in issues)
-    sys.exit(1 if has_error else 0)
-
-
-def run_stl_dir_check_cli(
-    description: str,
-    stl_dir_help: str,
-    check_fn: Callable[..., list[dict]],
-    *,
-    pass_plan_path: bool = False,
-) -> None:
-    """Shared CLI entry point for a check stage taking `--plan`/`--stl-dir`/`--parts-dir` and
-    calling `check_fn(plan, stl_dir, parts_dir=parts_dir)` -- the common shape of
-    `keep_out_check.main` and `plate_clearance_check.main`. `pass_plan_path` also passes
-    `plan_path=` (for a check that reads profile.json next to the plan)."""
-    parser = argparse.ArgumentParser(description=description)
-    add_plan_argument(parser)
-    add_stl_dir_argument(parser, stl_dir_help)
-    add_parts_dir_argument(parser)
-    args = parser.parse_args()
-
-    plan = load_plan(args.plan)
-    extra = {"plan_path": args.plan} if pass_plan_path else {}
-    issues = check_fn(plan, args.stl_dir, parts_dir=args.parts_dir, **extra)
-    emit_issues(issues)
 
 
 def make_issue(

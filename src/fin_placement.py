@@ -12,10 +12,6 @@ STL is in (print pose); with `--rotate` (the accepted orientation's steps, build
 `build_*` fields give the same point/direction in the build pose the part script is authored in.
 """
 
-import argparse
-import json
-import sys
-
 MIN_FIN_HEIGHT_MM = 2.4  # blocks.supports needs 6 tine levels at 0.2 mm layers
 MIN_REGION_MM2 = 4.0  # smaller overhangs (tiny-hole ceilings) are left to bridging
 LENGTH_RANGE_MM = (4.0, 40.0)
@@ -77,29 +73,3 @@ def to_build_pose(fins: list[dict], rotate: list[dict]) -> list[dict]:
         f["build_anchor_xyz_mm"] = [round(float(c), 3) for c in p[:3]]
         f["build_outward_xyz"] = [round(float(c), 4) for c in d]
     return fins
-
-
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("stl")
-    ap.add_argument("--overhang-deg", type=float, default=45.0)
-    ap.add_argument("--bridge-max-mm", type=float, default=10.0)
-    ap.add_argument("--rotate", help="JSON rotate steps (build -> print) the STL was posed with")
-    args = ap.parse_args(argv)
-    result: dict = {"success": False, "errors": [], "fins": []}
-    try:
-        import trimesh
-
-        mesh = trimesh.load(args.stl, force="mesh")
-        fins = suggest_fins(mesh, args.overhang_deg, args.bridge_max_mm)
-        if args.rotate:
-            fins = to_build_pose(fins, json.loads(args.rotate))
-        result.update(success=True, fins=fins)
-    except Exception as exc:
-        result["errors"].append({"type": "file_error", "message": str(exc), "hint": ""})
-    print(json.dumps(result))
-    return 0 if result["success"] else 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())

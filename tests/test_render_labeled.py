@@ -1,11 +1,12 @@
 """render_labeled.py: five-view name-labeled preview."""
 
-import json
 import subprocess
 import sys
+from typing import cast
 
 import cadquery as cq
 import pytest
+import trimesh
 from PIL import Image
 
 import render_labeled
@@ -22,53 +23,47 @@ def _feature(name, x, w=4.0):
 
 
 @pytest.fixture
-def slab(tmp_path):
-    """A 120 x 10 x 10 bar with 11 bumps written as STL, plus a features-file writer."""
-    stl = tmp_path / "design.stl"
+def slab():
+    """A 120 x 10 x 10 bar with 11 bumps as an in-memory mesh, plus an identity features fn."""
     bar = cq.Workplane("XY").box(120, 10, 10, centered=(True, True, False))
     for i in range(11):  # one 4 x 4 x 4 bump per feature so every feature owns real faces
         x = -50 + i * 10
         bar = bar.union(
             cq.Workplane("XY").box(4, 4, 4, centered=(True, True, False)).translate((x, 0, 10))
         )
-    cq.exporters.export(bar, str(stl))
-
-    def features(items):
-        path = tmp_path / "design.features.json"
-        path.write_text(json.dumps({"features": items}))
-        return str(path)
-
-    return str(stl), features
+    verts, tris = cast(cq.Shape, bar.val()).tessellate(0.05, 0.1)
+    mesh = trimesh.Trimesh([(v.x, v.y, v.z) for v in verts], [list(t) for t in tris])
+    return mesh, list
 
 
 def test_eleven_features_all_labeled_on_five_panels(slab, tmp_path):
-    stl, features = slab
+    mesh, features = slab
     items = [_feature(f"feat_{i}", -50 + i * 10) for i in range(11)]
     out = tmp_path / "out.png"
-    res = render_labeled.render_labeled(stl, features(items), str(out), "bar")
+    res = render_labeled.render_labeled(mesh, features(items), str(out), "bar")
     assert res["labeled"] == [f["name"] for f in items] and res["hidden"] == []
     img = Image.open(out)
     assert img.width == render_labeled.WIDTH and img.height > 2000
 
 
 def test_feature_outside_part_is_hidden(slab, tmp_path):
-    stl, features = slab
+    mesh, features = slab
     items = [_feature("on_part", 0), _feature("floating", 500)]
-    res = render_labeled.render_labeled(stl, features(items), str(tmp_path / "o.png"))
+    res = render_labeled.render_labeled(mesh, features(items), str(tmp_path / "o.png"))
     assert res["labeled"] == ["on_part"] and res["hidden"] == ["floating"]
 
 
 def test_output_is_deterministic(slab, tmp_path):
-    stl, features = slab
+    mesh, features = slab
     feats = features([_feature("a", -20), _feature("b", 20)])
-    render_labeled.render_labeled(stl, feats, str(tmp_path / "1.png"))
-    render_labeled.render_labeled(stl, feats, str(tmp_path / "2.png"))
+    render_labeled.render_labeled(mesh, feats, str(tmp_path / "1.png"))
+    render_labeled.render_labeled(mesh, feats, str(tmp_path / "2.png"))
     assert (tmp_path / "1.png").read_bytes() == (tmp_path / "2.png").read_bytes()
 
 
 def test_no_named_features_still_renders(slab, tmp_path):
-    stl, features = slab
-    res = render_labeled.render_labeled(stl, features([]), str(tmp_path / "o.png"))
+    mesh, features = slab
+    res = render_labeled.render_labeled(mesh, features([]), str(tmp_path / "o.png"))
     assert res == {"labeled": [], "hidden": []}
 
 
@@ -104,3 +99,11 @@ def test_no_opengl_import():
         [sys.executable, "-c", code], capture_output=True, text=True, cwd="src"
     ).stdout
     assert out.strip() == "False"
+
+
+def test_png_records_source_hash(slab, tmp_path):
+    mesh, features = slab
+    out = tmp_path / "o.png"
+    render_labeled.render_labeled(mesh, features([]), str(out), source_hash="abc123")
+    assert render_labeled.png_source_hash(str(out)) == "abc123"
+    assert render_labeled.png_source_hash(str(tmp_path / "missing.png")) is None
