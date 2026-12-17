@@ -279,7 +279,7 @@ uv run python src/run_cadquery_model.py part.py --deliver --formats stl,step --o
 
 ### Quality gate and checks
 
-**`quality_gate.py`**: `--script` **(req)**, `--plan` **(req)**, `--stl FILE`, `--model-3mf FILE`, `--stl-dir DIR` (default: next to `--script`), `--orientation FILE` (a `print_orientation.py` result), `--attempts-log FILE` (default `attempts.jsonl` next to `--script`), `--previous FILE` (the previous round's gate report; adds a `delta`), `--fix` (invoke `claude` to fix errors; default is report-only).
+**`quality_gate.py`**: `--script` **(req)**, `--plan` **(req)**, `--stl FILE`, `--model-3mf FILE`, `--stl-dir DIR` (default: next to `--script`), `--orientation FILE` (a `print_orientation.py` result), `--attempts-log FILE` (default `attempts.jsonl` next to `--script`), `--previous FILE` (the previous round's gate report; adds a `delta`), the gate only reports and never rewrites the script.
 
 **`plan.py`** subcommands:
 

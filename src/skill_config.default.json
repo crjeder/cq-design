@@ -6,7 +6,6 @@
   "models": {
     "planner": "claude-opus-5-5",
     "part_author": "claude-sonnet-5-5",
-    "fix_loop": "claude-sonnet-5-5",
     "sourcing": "claude-sonnet-5-5",
     "research": "claude-sonnet-5-5",
     "auditor": "claude-sonnet-5-5",

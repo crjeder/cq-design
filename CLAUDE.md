@@ -12,14 +12,17 @@ The skill definition lives in `SKILL.md` (trigger, contracts, and per-phase poin
 with phase detail split into `skill/phase1_requirements.md` through
 `skill/phase4_deliver.md`, plus `skill/phase0_sourcing.md` and `skill/resume.md`,
 read on demand as each phase starts.
-Claude itself drives
-the pipeline inline (reads `BUILD_PLAN.json`, writes each part script, runs the tool
-scripts via Bash, iterates on errors) -- there is no `orchestrate.py` script. The
-Python files under `src/` are the tool boundaries Claude calls. This CLAUDE.md covers
-development of those scripts.
+Claude drives
+the pipeline from the main session, which runs every user checkpoint. The order of the
+steps is owned by the state machine `src/pipeline.py` (`status` / `can` / `advance`, see
+`SKILL.md` "Pipeline state"): its `MILESTONES` table (`src/milestones.py`) is the single source of truth for
+milestones and prerequisites, and the phase docs and `ARCHITECTURE.md` describe it. There is
+no `orchestrate.py` script; the Python files under `src/` are the tool boundaries the main
+session calls. This CLAUDE.md covers development of those scripts.
 
-Phase 1-3 LLM roles (dimension research, planning, and autonomous part authoring) may
-execute in sub-agents rather than inline in the main session -- see `ARCHITECTURE.md`
+Phase 1-3 LLM roles (dimension research, planning, and autonomous part authoring) execute
+in named sub-agents (`agents/*.md`), or inline in the main session when `models.<role>` is
+`inline` -- see `ARCHITECTURE.md`
 for the agent roster and `skill/phase1_requirements.md` / `skill/phase2_planning.md` /
 `skill/phase3_build.md` for the invocation, return-contract, and escalation details.
 The agent-routing gate itself (autonomous vs. progressive per part) lives in

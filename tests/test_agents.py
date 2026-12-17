@@ -44,7 +44,7 @@ def test_models_cheap_roles_sonnet_planner_opus():
 
 def test_default_config_has_all_roles():
     cfg = json.loads((ROOT / "src/skill_config.default.json").read_text(encoding="utf-8"))
-    for key in ("planner", "part_author", "fix_loop", "sourcing", "research", "auditor", "oracle"):
+    for key in ("planner", "part_author", "sourcing", "research", "auditor", "oracle"):
         assert cfg["models"][key]
 
 

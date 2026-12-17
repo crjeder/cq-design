@@ -63,7 +63,9 @@ Source: `img/pipeline-timeline.vg.json` (Vega). Re-render with
 | any | change to the user's intent | 3 (intent is the invariant; see `ARCHITECTURE.md`) |
 
 The state machine (decision A) enforces these transitions: a step runs only when its
-predecessor's output exists and is newer than its inputs.
+predecessor's output exists and is newer than its inputs. The `MILESTONES` table in
+`src/milestones.py` is the authoritative list of gated milestones (steps 11-14 are not
+milestones yet); this document and `ARCHITECTURE.md` describe it.
 
 ## Open points
 

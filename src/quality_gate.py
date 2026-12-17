@@ -5,22 +5,18 @@ Quality gate for the CAD skill build pipeline.
 Runs these checks against the final model script:
   1. Wrapper DFM checks (thin walls, non-manifold edges) via run_cadquery_model.py
   2. Geometry + overhang analysis via trimesh (in-process)
-  3. Kinematic range-of-motion sweep when the plan declares joints (once, outside the
-     fix loop) via kinematic_check.py
+  3. Kinematic range-of-motion sweep when the plan declares joints via kinematic_check.py
   4. Plate clearance: co-plated unions must keep a gap above one layer height or they
-     fuse in the print (once, outside the fix loop) via plate_clearance_check.py
+     fuse in the print via plate_clearance_check.py
   5. Keep-out zones: no union may intrude on a declared keep-out zone, excluding the
-     zone's own declaring part (once, outside the fix loop) via keep_out_check.py
+     zone's own declaring part, via keep_out_check.py
 
-Aggregates issues with severity (error/warning) and emits a report. Report-only by
-default; pass --fix to generate a targeted fix prompt and invoke `claude -p` for up
-to MAX_FIX_ROUNDS (cold-context, no plan/render/attempt history) before re-running
-the gate. On a clean pass emits a print recipe JSON.
+Aggregates issues with severity (error/warning) and emits a report. The gate only
+reports; it never rewrites a script. On a clean pass emits a print recipe JSON.
 
 Usage:
     python3 quality_gate.py --script build/body.py --plan BUILD_PLAN.json
     python3 quality_gate.py --script build/body.py --plan BUILD_PLAN.json --stl build/body.stl
-    python3 quality_gate.py --script build/body.py --plan BUILD_PLAN.json --fix
 """
 
 import argparse
@@ -32,11 +28,11 @@ import os
 import subprocess
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
 SKILL_ROOT = os.path.dirname(os.path.abspath(__file__))
-MAX_FIX_ROUNDS = 2
 # Call names that satisfy the hinge-guard-lint stage (see _run_hinge_guard_stage): a
 # hinge-associated union's script must call one of these, whether imported bare
 # (`verify_seated(...)`) or via attribute access (`cq_verify.verify_seated(...)`).
@@ -789,94 +785,6 @@ def _emit_print_recipe(
     return recipe
 
 
-# ---------------------------------------------------------------------------
-# Fix prompt
-# ---------------------------------------------------------------------------
-
-
-def _render_fix_prompt(script_path: str, issues: list[dict]) -> str:
-    """Render a targeted fix prompt listing only failing checks."""
-    errors = [i for i in issues if i["severity"] == "error"]
-    warnings = [i for i in issues if i["severity"] == "warning"]
-
-    lines = [
-        "## Quality Gate Failed — Fix the following issues\n",
-        "You are a CadQuery expert. Fix the script below to resolve these issues.",
-        "Output only valid Python code. No explanation, no markdown fences.\n",
-        "### Errors (must fix)\n",
-    ]
-    for e in errors:
-        lines.append(f"- **[{e['source']}] {e['type']}**: {e['message']}")
-        if e.get("hint"):
-            lines.append(f"  Hint: {e['hint']}")
-    if warnings:
-        lines.append("\n### Warnings (fix if possible)\n")
-        for w in warnings:
-            lines.append(f"- **[{w['source']}] {w['type']}**: {w['message']}")
-            if w.get("hint"):
-                lines.append(f"  Hint: {w['hint']}")
-
-    lines.append("\n### Script to fix\n")
-    try:
-        with open(script_path, encoding="utf-8") as f:
-            code = f.read()
-    except OSError:
-        code = "(script not readable)"
-    lines.append(f"```python\n{code}\n```")
-
-    return "\n".join(lines)
-
-
-# ---------------------------------------------------------------------------
-# Gate runner
-# ---------------------------------------------------------------------------
-
-
-def _fix_loop_model() -> str | None:
-    """Read models.fix_loop from ./skill_config.json; None means no --model flag."""
-    try:
-        with open("skill_config.json", encoding="utf-8") as f:
-            config = json.load(f)
-    except (OSError, json.JSONDecodeError):
-        return None
-    model = (config.get("models") or {}).get("fix_loop", "inline")
-    return None if model == "inline" else model
-
-
-def _call_claude(prompt_text: str) -> str:
-    """Call claude -p with the prompt text, return generated code.
-
-    `--tools ""` disables every tool (and, per its own contract, ignores project/local
-    settings files) -- this call's only job is to transcode a prompt into Python text,
-    so it needs no tool access. Without this, a script's exception message embedded
-    verbatim in the prompt (see `_render_fix_prompt`) could steer a `claude -p` that
-    inherits this project's `.claude/settings.local.json` -- including the Bash grants
-    `init_permissions.py` seeds -- into running commands unattended.
-    """
-    cmd = ["claude", "-p", prompt_text, "--tools", ""]
-    model = _fix_loop_model()
-    if model:
-        cmd += ["--model", model]
-    result = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(f"claude -p failed (exit {result.returncode}):\n{result.stderr}")
-    return result.stdout.strip()
-
-
-def _extract_python(raw: str) -> str:
-    import re
-
-    fenced = re.search(r"```(?:python)?\n(.*?)```", raw, re.DOTALL)
-    if fenced:
-        return fenced.group(1).strip()
-    return raw.strip()
-
-
 def _run_plan_validation_stage(plan_path: str) -> list[dict]:
     """Validate BUILD_PLAN.json before any plan-consuming stage runs.
 
@@ -899,8 +807,8 @@ def _run_plan_validation_stage(plan_path: str) -> list[dict]:
 
 
 def _run_telemetry_stage(attempts_log: str) -> list[dict]:
-    """Warn when the per-attempt telemetry log is absent, empty, or unparseable (once,
-    outside the fix loop; advisory only -- geometry is unaffected either way).
+    """Warn when the per-attempt telemetry log is absent, empty, or unparseable
+    (advisory only -- geometry is unaffected either way).
 
     Folds by (part_id, attempt) first, so a base record plus its visual-review
     follow-up for the same attempt is not mistaken for two records when only one
@@ -1083,8 +991,8 @@ def _run_parameters_traceability_stage(project_root: str, plan: dict) -> list[di
 def _run_kinematic_stage(plan: dict, stl_dir: str | None, parts_dir: str | None) -> list[dict]:
     """Run the kinematic range check when the plan declares any joints.
 
-    Runs once (not inside the fix loop): the auto-fixer operates on a single
-    script and cannot regenerate the separate part STLs a joint sweep compares.
+    Reads the separate part STLs the model export wrote; one part script cannot
+    regenerate the STLs a joint sweep compares.
     """
     if not plan.get("kinematics"):
         return []
@@ -1104,10 +1012,10 @@ def _run_stl_dir_stage(
 def _run_plate_clearance_stage(
     plan: dict, stl_dir: str | None, parts_dir: str | None, plan_path: str
 ) -> list[dict]:
-    """Check co-plated unions keep a gap above one layer height (once, outside the fix loop).
+    """Check co-plated unions keep a gap above one layer height.
 
-    No-op unless some plate holds more than one union; the auto-fixer operates on a
-    single script and cannot regenerate the separate per-union STLs the check compares.
+    No-op unless some plate holds more than one union; the check reads the
+    separate per-union STLs the model export wrote.
     """
     from plate_clearance_check import run_plate_clearance_check
 
@@ -1115,8 +1023,8 @@ def _run_plate_clearance_stage(
 
 
 def _run_keep_out_stage(plan: dict, stl_dir: str | None, parts_dir: str | None) -> list[dict]:
-    """Check every declared keep-out zone against every foreign union (once, outside the
-    fix loop). No-op unless the model export produced at least one zone STL.
+    """Check every declared keep-out zone against every foreign union.
+    No-op unless the model export produced at least one zone STL.
     """
     from keep_out_check import run_keep_out_check
 
@@ -1126,7 +1034,7 @@ def _run_keep_out_stage(plan: dict, stl_dir: str | None, parts_dir: str | None) 
 def _run_assembly_interference_stage(
     plan: dict, stl_dir: str | None, parts_dir: str | None, prior_issues: list[dict]
 ) -> list[dict]:
-    """Check every pair of unions for rest-pose overlap (once, outside the fix loop).
+    """Check every pair of unions for rest-pose overlap.
 
     This stage covers every union, so it re-reports a stale union an earlier whole-model
     stage already flagged as `stale_artifact`; those duplicates are dropped here.
@@ -1289,8 +1197,8 @@ def _run_plan_probes_stage(plan: dict, script_path: str) -> list[dict]:
 def _run_toolpath_speed_stage(
     plan: dict, plan_path: str, script_path: str, stl_dir: str
 ) -> list[dict]:
-    """Corner/crowding print-time advisory findings, in print pose (once, outside
-    the fix loop; always advisory).
+    """Corner/crowding print-time advisory findings, in print pose
+    (always advisory).
 
     Reads `motion` from `profile.json` next to the plan; a missing block is a
     stated skip, not an error. Passes the union's posed STL (from `stl_dir`, the
@@ -1355,7 +1263,7 @@ def _is_hinge_associated_union(plan: dict, union_id: str) -> bool:
 
 def _run_hinge_guard_stage(plan: dict, script_path: str) -> list[dict]:
     """Flag a hinge-associated union whose script builds a boolean union but never calls
-    `verify_seated`/`verify_backed`/`pin_hinge` (once, outside the fix loop; advisory).
+    `verify_seated`/`verify_backed`/`pin_hinge` (advisory).
 
     Makes a pre-existing, hand-rolled revolute-hinge script's missing guard visible even
     though it was never re-authored under the guard's own rule (see hinge-guard-lint spec).
@@ -1412,8 +1320,7 @@ def _run_hinge_guard_stage(plan: dict, script_path: str) -> list[dict]:
 
 
 def _run_gridfinity_stage(script_path: str) -> list[dict]:
-    """Check Gridfinity conformance for a part built on the Gridfinity blocks (once,
-    outside the fix loop).
+    """Check Gridfinity conformance for a part built on the Gridfinity blocks.
 
     Auto-scoped: no-op unless the part script actually reaches for a Gridfinity block, so
     ordinary parts never pay for it and a Gridfinity part cannot silently skip it. Grid,
@@ -1570,11 +1477,274 @@ def _analyze_3mf(model_3mf_path: str) -> list[dict]:
     return []
 
 
+def _run_wrapper_and_geometry(
+    script_path: str,
+    plan: dict,
+    plan_path: str,
+    stl_path: str | None,
+    orientation: dict | None,
+) -> tuple[list[dict], Any]:
+    """Wrapper DFM + per-union geometry/overhang findings, and the wrapper's geometry block.
+
+    The only gate step that executes the part script through the wrapper and analyzes the
+    exported STLs; every later stage works on its findings, the plan or the assembly files.
+    """
+    overhang_deg = plan.get("constraints", {}).get("overhang_max_deg", 45)
+    bridge_max_mm = plan.get("constraints", {}).get("bridge_max_mm", 10.0)
+    layer_height = _layer_height_mm(plan, plan_path)
+    from units import printer_limits, union_entries
+
+    limits = printer_limits(plan, plan_path)
+    cad = plan.get("design_intent") == "cad"
+    fin_hints = plan.get("constraints", {}).get("fin_hints", True) and not cad
+    sacrificial = {u for u, e in union_entries(plan).items() if e.get("sacrificial")}
+
+    # ---- wrapper DFM ----
+    wrapper_issues, discovered_stl, geometry, discovered_stls = _run_wrapper_check(
+        script_path, plan
+    )
+
+    # An explicit `stl_path` override names one specific STL to analyze. Otherwise
+    # analyze every union STL the wrapper produced -- a multi-union part's `stl`
+    # (== stls[0]) would silently skip the geometry/overhang check for every other
+    # union.
+    effective_stls = (
+        [stl_path]
+        if stl_path
+        else (discovered_stls or ([discovered_stl] if discovered_stl else []))
+    )
+    effective_stls = [p for p in effective_stls if p and os.path.exists(p)]
+
+    # ---- geometry + overhang ----
+    if effective_stls:
+        stem = os.path.splitext(os.path.basename(script_path))[0]
+        part = next((p for p in plan.get("parts", []) if p.get("id") == stem), None)
+        multi = len(effective_stls) > 1
+        # Each union prints in its own pose: a multi-union part takes every union's
+        # rotate from orientations.json; --orientation alone can't say which union it is.
+        orients = _read_orientations(script_path, None) if multi else {}
+        geo_issues = []
+        fin_stls: list[str] = []
+        for stl in effective_stls:
+            uid = os.path.splitext(os.path.basename(stl))[0]
+            if uid in sacrificial:
+                fin_stls.append(stl)
+                continue
+            rotate = ((orients.get(uid) if multi else orientation) or {}).get("rotate")
+            clearance_zones = _clearance_opening_zones(plan, part, rotate) if part else []
+            stl_issues = _analyze_stl(
+                stl, overhang_deg, rotate, clearance_zones, bridge_max_mm, layer_height, limits
+            )
+            if fin_hints and any(
+                i["type"] == "overhang_exceeded" and i["severity"] == "warning" for i in stl_issues
+            ):
+                stl_issues += _fin_hint_issues(stl, overhang_deg, rotate, bridge_max_mm)
+            if multi:
+                stl_issues = [
+                    {**i, "union": uid, "message": f"[{uid}] {i['message']}"} for i in stl_issues
+                ]
+            geo_issues.extend(stl_issues)
+        if fin_stls:
+            geo_issues.append(_designed_support_issue(fin_stls))
+        approved = _approved_b1(plan_path).get(stem)
+        geo_issues += _through_hole_issues(
+            part, [s for s in effective_stls if s not in fin_stls], approved, cad
+        )
+    else:
+        geo_issues = [
+            {
+                "source": "geometry",
+                "severity": "warning",
+                "type": "check_skipped",
+                "message": "No STL available for geometry analysis",
+                "hint": "Run with --stl <path> or ensure wrapper produces an STL.",
+            }
+        ]
+
+    wrapper_issues = [i for i in wrapper_issues if i.get("union") not in sacrificial]
+    issues = wrapper_issues + geo_issues
+    if cad:
+        issues = [i for i in issues if i["type"] not in PRINT_ONLY_TYPES]
+    return issues, geometry
+
+
+# ---------------------------------------------------------------------------
+# Stage registry
+#
+# Every check after the wrapper/geometry step is one `Stage`: a name, a function
+# `(GateContext) -> list[finding]` and the conditions under which it runs. `run_gate`
+# only walks `GATE_STAGES` in order and appends each stage's findings, so adding a check
+# is one registry entry and the order of the report's `issues` is the order of the table.
+# The `_run_*_stage` functions below stay the stage bodies (and the unit-test surface);
+# the `_stage_*` adapters only map the context onto their arguments.
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class GateContext:
+    """Inputs and shared state of one gate run, handed to every registered stage."""
+
+    script_path: str
+    plan_path: str
+    plan: dict
+    orientation: dict | None
+    stl_dir: str
+    attempts_log: str
+    model_3mf_path: str | None
+    cad: bool
+    # Findings emitted so far (wrapper/geometry first, then each stage in table order).
+    issues: list[dict] = field(default_factory=list)
+    # Set by the `plan_validation` stage; stages with `needs_valid_plan` read it.
+    plan_valid: bool = False
+    # Hand-off between stages that share an expensive step (see `_stage_edge_treatment`).
+    shared: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def project_root(self) -> str:
+        return os.path.dirname(os.path.abspath(self.plan_path))
+
+    @property
+    def parts_dir(self) -> str:
+        # Every part script lives alongside script_path, so that directory doubles as
+        # parts_dir for the freshness check the whole-model stages run.
+        return os.path.dirname(os.path.abspath(self.script_path))
+
+
+@dataclass(frozen=True)
+class Stage:
+    name: str
+    run: Callable[[GateContext], list[dict]]
+    # Skipped (no findings) until the plan validated: these raw-index plan fields, so a
+    # malformed plan must fail on the structured `plan_invalid` error instead of crashing.
+    needs_valid_plan: bool = False
+    # Printability-only check: skipped when the plan's design_intent is "cad".
+    print_only: bool = False
+
+
+def _stage_3mf(ctx: GateContext) -> list[dict]:
+    # 3MF deliverable manifold check (index topology, as a slicer reads it)
+    if ctx.model_3mf_path and os.path.exists(ctx.model_3mf_path):
+        return _analyze_3mf(ctx.model_3mf_path)
+    return []
+
+
+def _stage_telemetry(ctx: GateContext) -> list[dict]:
+    # Runs unconditionally -- even a malformed plan is exactly when telemetry matters.
+    return _run_telemetry_stage(ctx.attempts_log)
+
+
+def _stage_parameters_presence(ctx: GateContext) -> list[dict]:
+    return _run_parameters_presence_stage(ctx.project_root)
+
+
+def _stage_parameters_unresolved(ctx: GateContext) -> list[dict]:
+    return _run_parameters_unresolved_stage(ctx.project_root)
+
+
+def _stage_plan_validation(ctx: GateContext) -> list[dict]:
+    # The wrapper/geometry step reads the plan only through defaulted .get lookups, so it is
+    # safe on a malformed plan; the stages marked `needs_valid_plan` are not.
+    issues = _run_plan_validation_stage(ctx.plan_path)
+    ctx.plan_valid = not any(i["severity"] == "error" for i in issues)
+    return issues
+
+
+def _stage_parameters_traceability(ctx: GateContext) -> list[dict]:
+    return _run_parameters_traceability_stage(ctx.project_root, ctx.plan)
+
+
+def _stage_kinematic(ctx: GateContext) -> list[dict]:
+    return _run_kinematic_stage(ctx.plan, ctx.stl_dir, ctx.parts_dir)
+
+
+def _stage_plate_clearance(ctx: GateContext) -> list[dict]:
+    return _run_plate_clearance_stage(ctx.plan, ctx.stl_dir, ctx.parts_dir, ctx.plan_path)
+
+
+def _stage_keep_out(ctx: GateContext) -> list[dict]:
+    return _run_keep_out_stage(ctx.plan, ctx.stl_dir, ctx.parts_dir)
+
+
+def _stage_assembly_interference(ctx: GateContext) -> list[dict]:
+    # Reads the findings so far (it skips pairs the earlier whole-model stages already flagged).
+    return _run_assembly_interference_stage(ctx.plan, ctx.stl_dir, ctx.parts_dir, ctx.issues)
+
+
+def _stage_edge_treatment(ctx: GateContext) -> list[dict]:
+    # Edge-treatment (chamfer/fillet) and feature-presence (declared interfaces built) come
+    # from one shared script execution; this stage reports the first and parks the second
+    # for `_stage_feature_presence` and the oracle stage.
+    edge_issues, feature_issues = _run_hooked_stages(ctx.plan, ctx.script_path, ctx.orientation)
+    ctx.shared["feature_issues"] = feature_issues
+    return edge_issues
+
+
+def _stage_toolpath_speed(ctx: GateContext) -> list[dict]:
+    return _run_toolpath_speed_stage(ctx.plan, ctx.plan_path, ctx.script_path, ctx.stl_dir)
+
+
+def _stage_feature_presence(ctx: GateContext) -> list[dict]:
+    return ctx.shared["feature_issues"]
+
+
+def _stage_oracle(ctx: GateContext) -> list[dict]:
+    # Acceptance statements (only when acceptance.json exists).
+    return _run_oracle_stage(
+        ctx.plan, ctx.plan_path, ctx.script_path, ctx.shared["feature_issues"]
+    )
+
+
+def _stage_plan_probes(ctx: GateContext) -> list[dict]:
+    # Authored plan probes on the finished body (drawing profile; plain scripts too).
+    return _run_plan_probes_stage(ctx.plan, ctx.script_path)
+
+
+def _stage_hinge_guard(ctx: GateContext) -> list[dict]:
+    return _run_hinge_guard_stage(ctx.plan, ctx.script_path)
+
+
+def _stage_cosmetic_slope(ctx: GateContext) -> list[dict]:
+    return _run_cosmetic_slope_stage(ctx.plan, ctx.script_path, ctx.orientation)
+
+
+def _stage_gridfinity(ctx: GateContext) -> list[dict]:
+    return _run_gridfinity_stage(ctx.script_path)
+
+
+def _stage_parameter_routing(ctx: GateContext) -> list[dict]:
+    return _run_parameter_routing_stage(ctx.plan, ctx.script_path)
+
+
+# Order is the order of findings in the report. `edge_treatment` must precede
+# `feature_presence` and `oracle` (they read what it parks in `ctx.shared`), and
+# `plan_validation` must precede every `needs_valid_plan` stage.
+GATE_STAGES: tuple[Stage, ...] = (
+    Stage("3mf_manifold", _stage_3mf),
+    Stage("telemetry", _stage_telemetry),
+    Stage("parameters_presence", _stage_parameters_presence),
+    Stage("parameters_unresolved", _stage_parameters_unresolved),
+    Stage("plan_validation", _stage_plan_validation),
+    Stage("parameters_traceability", _stage_parameters_traceability, needs_valid_plan=True),
+    Stage("kinematic", _stage_kinematic, needs_valid_plan=True),
+    Stage("plate_clearance", _stage_plate_clearance, needs_valid_plan=True, print_only=True),
+    Stage("keep_out", _stage_keep_out, needs_valid_plan=True),
+    Stage("assembly_interference", _stage_assembly_interference, needs_valid_plan=True),
+    Stage("edge_treatment", _stage_edge_treatment, needs_valid_plan=True),
+    Stage("toolpath_speed", _stage_toolpath_speed, needs_valid_plan=True, print_only=True),
+    Stage("feature_presence", _stage_feature_presence, needs_valid_plan=True),
+    Stage("oracle", _stage_oracle, needs_valid_plan=True),
+    Stage("plan_probes", _stage_plan_probes, needs_valid_plan=True),
+    Stage("hinge_guard", _stage_hinge_guard, needs_valid_plan=True),
+    Stage("cosmetic_slope", _stage_cosmetic_slope, needs_valid_plan=True, print_only=True),
+    Stage("gridfinity", _stage_gridfinity, needs_valid_plan=True),
+    Stage("parameter_routing", _stage_parameter_routing, needs_valid_plan=True),
+)
+
+
 def run_gate(
     script_path: str,
     plan_path: str,
     stl_path: str | None = None,
-    allow_fix: bool = False,
     stl_dir: str | None = None,
     model_3mf_path: str | None = None,
     orientation: dict | None = None,
@@ -1588,181 +1758,32 @@ def run_gate(
             "passed": bool,
             "issues": [...],
             "print_recipe": {...} | null,
-            "fix_rounds": int,
         }
     """
     from units import read_json
 
     plan = read_json(plan_path, "BUILD_PLAN.json")
-    overhang_deg = plan.get("constraints", {}).get("overhang_max_deg", 45)
-    bridge_max_mm = plan.get("constraints", {}).get("bridge_max_mm", 10.0)
-    layer_height = _layer_height_mm(plan, plan_path)
-    from units import printer_limits
-
-    limits = printer_limits(plan, plan_path)
-    cad = plan.get("design_intent") == "cad"
-    fin_hints = plan.get("constraints", {}).get("fin_hints", True) and not cad
-    from units import union_entries
-
-    sacrificial = {u for u, e in union_entries(plan).items() if e.get("sacrificial")}
-    if stl_dir is None:
-        stl_dir = os.path.dirname(os.path.abspath(script_path))
-
-    all_issues: list = []
-    geometry = None
-    fix_round = 0
-    for fix_round in range(MAX_FIX_ROUNDS + 1):
-        # ---- wrapper DFM ----
-        wrapper_issues, discovered_stl, geometry, discovered_stls = _run_wrapper_check(
-            script_path, plan
-        )
-
-        # An explicit `stl_path` override names one specific STL to analyze. Otherwise
-        # analyze every union STL the wrapper produced -- a multi-union part's `stl`
-        # (== stls[0]) would silently skip the geometry/overhang check for every other
-        # union.
-        effective_stls = (
-            [stl_path]
-            if stl_path
-            else (discovered_stls or ([discovered_stl] if discovered_stl else []))
-        )
-        effective_stls = [p for p in effective_stls if p and os.path.exists(p)]
-
-        # ---- geometry + overhang ----
-        if effective_stls:
-            stem = os.path.splitext(os.path.basename(script_path))[0]
-            part = next((p for p in plan.get("parts", []) if p.get("id") == stem), None)
-            multi = len(effective_stls) > 1
-            # Each union prints in its own pose: a multi-union part takes every union's
-            # rotate from orientations.json; --orientation alone can't say which union it is.
-            orients = _read_orientations(script_path, None) if multi else {}
-            geo_issues = []
-            fin_stls: list[str] = []
-            for stl in effective_stls:
-                uid = os.path.splitext(os.path.basename(stl))[0]
-                if uid in sacrificial:
-                    fin_stls.append(stl)
-                    continue
-                rotate = ((orients.get(uid) if multi else orientation) or {}).get("rotate")
-                clearance_zones = _clearance_opening_zones(plan, part, rotate) if part else []
-                stl_issues = _analyze_stl(
-                    stl, overhang_deg, rotate, clearance_zones, bridge_max_mm, layer_height, limits
-                )
-                if fin_hints and any(
-                    i["type"] == "overhang_exceeded" and i["severity"] == "warning"
-                    for i in stl_issues
-                ):
-                    stl_issues += _fin_hint_issues(stl, overhang_deg, rotate, bridge_max_mm)
-                if multi:
-                    stl_issues = [
-                        {**i, "union": uid, "message": f"[{uid}] {i['message']}"}
-                        for i in stl_issues
-                    ]
-                geo_issues.extend(stl_issues)
-            if fin_stls:
-                geo_issues.append(_designed_support_issue(fin_stls))
-            approved = _approved_b1(plan_path).get(stem)
-            geo_issues += _through_hole_issues(
-                part, [s for s in effective_stls if s not in fin_stls], approved, cad
-            )
-        else:
-            geo_issues = [
-                {
-                    "source": "geometry",
-                    "severity": "warning",
-                    "type": "check_skipped",
-                    "message": "No STL available for geometry analysis",
-                    "hint": "Run with --stl <path> or ensure wrapper produces an STL.",
-                }
-            ]
-
-        wrapper_issues = [i for i in wrapper_issues if i.get("union") not in sacrificial]
-        all_issues = wrapper_issues + geo_issues
-        if cad:
-            all_issues = [i for i in all_issues if i["type"] not in PRINT_ONLY_TYPES]
-        errors = [i for i in all_issues if i["severity"] == "error"]
-
-        if not errors:
-            break
-
-        if not allow_fix or fix_round >= MAX_FIX_ROUNDS:
-            break
-
-        # ---- fix round ----
-        print(f"[QUALITY GATE] Round {fix_round + 1}: {len(errors)} error(s) — invoking fix...")
-        fix_prompt = _render_fix_prompt(script_path, all_issues)
-        try:
-            raw = _call_claude(fix_prompt)
-            code = _extract_python(raw)
-            with open(script_path, "w", encoding="utf-8") as f:
-                f.write(code)
-        except Exception as exc:
-            print(f"[QUALITY GATE] Fix attempt failed: {exc}")
-            break
-
-    # ---- 3MF deliverable manifold check (index topology, as a slicer reads it) ----
-    if model_3mf_path and os.path.exists(model_3mf_path):
-        all_issues += _analyze_3mf(model_3mf_path)
-
-    # ---- telemetry presence check (once, outside the fix loop; runs unconditionally --
-    # even a malformed plan is exactly when telemetry matters) ----
-    resolved_attempts_log = attempts_log or os.path.join(
-        os.path.dirname(os.path.abspath(script_path)), "attempts.jsonl"
+    script_dir = os.path.dirname(os.path.abspath(script_path))
+    ctx = GateContext(
+        script_path=script_path,
+        plan_path=plan_path,
+        plan=plan,
+        orientation=orientation,
+        stl_dir=stl_dir if stl_dir is not None else script_dir,
+        attempts_log=attempts_log or os.path.join(script_dir, "attempts.jsonl"),
+        model_3mf_path=model_3mf_path,
+        cad=plan.get("design_intent") == "cad",
     )
-    all_issues += _run_telemetry_stage(resolved_attempts_log)
+    ctx.issues, geometry = _run_wrapper_and_geometry(
+        script_path, plan, plan_path, stl_path, orientation
+    )
 
-    # ---- parameters.py provenance presence check (once, outside the fix loop) ----
-    project_root = os.path.dirname(os.path.abspath(plan_path))
-    all_issues += _run_parameters_presence_stage(project_root)
-    all_issues += _run_parameters_unresolved_stage(project_root)
+    for stage in GATE_STAGES:
+        if (stage.print_only and ctx.cad) or (stage.needs_valid_plan and not ctx.plan_valid):
+            continue
+        ctx.issues += stage.run(ctx)
 
-    # ---- plan validation (once, before any plan-consuming stage) ----
-    # The wrapper/geometry stages above read the plan only through defaulted .get
-    # lookups, so they are safe on a malformed plan; the kinematic stage raw-indexes
-    # plan fields, so it must not run unless the plan validates.
-    plan_issues = _run_plan_validation_stage(plan_path)
-    all_issues += plan_issues
-
-    if not any(i["severity"] == "error" for i in plan_issues):
-        all_issues += _run_parameters_traceability_stage(project_root, plan)
-
-    # The kinematic and plate-clearance stages raw-index plan fields, so they run only
-    # when the plan validates; a malformed plan fails on the structured plan_invalid error
-    # instead of crashing those stages.
-    if not any(i["severity"] == "error" for i in plan_issues):
-        # Every part script lives alongside script_path, so that directory doubles as
-        # parts_dir for the freshness check the three whole-model stages below run.
-        parts_dir = os.path.dirname(os.path.abspath(script_path))
-        # ---- kinematic range check (once, outside the fix loop) ----
-        all_issues += _run_kinematic_stage(plan, stl_dir, parts_dir)
-        # ---- plate clearance check (once, outside the fix loop) ----
-        if not cad:
-            all_issues += _run_plate_clearance_stage(plan, stl_dir, parts_dir, plan_path)
-        # ---- keep-out zone check (once, outside the fix loop) ----
-        all_issues += _run_keep_out_stage(plan, stl_dir, parts_dir)
-        # ---- all-pairs rest-pose interference (once, outside the fix loop) ----
-        all_issues += _run_assembly_interference_stage(plan, stl_dir, parts_dir, all_issues)
-        # ---- edge-treatment (chamfer/fillet) + feature-presence (declared interfaces built):
-        # one shared script execution, both once outside the fix loop ----
-        edge_issues, feature_issues = _run_hooked_stages(plan, script_path, orientation)
-        all_issues += edge_issues
-        # ---- toolpath-speed advisor (corner/crowding print-time; once, outside the fix loop) ----
-        if not cad:
-            all_issues += _run_toolpath_speed_stage(plan, plan_path, script_path, stl_dir)
-        all_issues += feature_issues
-        # ---- oracle acceptance statements (only when acceptance.json exists) ----
-        all_issues += _run_oracle_stage(plan, plan_path, script_path, feature_issues)
-        # ---- authored plan probes on the finished body (drawing profile; plain scripts too) ----
-        all_issues += _run_plan_probes_stage(plan, script_path)
-        # ---- hinge-guard-lint (revolute-hinge script missing its seating guard; advisory) ----
-        all_issues += _run_hinge_guard_stage(plan, script_path)
-        # ---- cosmetic-slope check (visual_quality parts only, once, outside the fix loop) ----
-        if not cad:
-            all_issues += _run_cosmetic_slope_stage(plan, script_path, orientation)
-        # ---- Gridfinity conformance (Gridfinity parts only, once, outside the fix loop) ----
-        all_issues += _run_gridfinity_stage(script_path)
-        # ---- parameter-routing check (edit outside a parameter entry's targets; advisory) ----
-        all_issues += _run_parameter_routing_stage(plan, script_path)
+    all_issues = ctx.issues
     for issue in all_issues:
         issue["action"] = _classify_action(issue)
     errors = [i for i in all_issues if i["severity"] == "error"]
@@ -1779,7 +1800,6 @@ def run_gate(
             if passed
             else None
         ),
-        "fix_rounds": fix_round,
     }
 
 
@@ -1835,12 +1855,6 @@ def main():
         help="Path to the per-attempt telemetry log (default: attempts.jsonl alongside --script)",
     )
     parser.add_argument(
-        "--fix",
-        action="store_true",
-        help="Invoke claude to fix errors (cold-context, no plan/render/attempt history); "
-        "default is report-only",
-    )
-    parser.add_argument(
         "--previous",
         default=None,
         help="The previous round's gate report; adds `delta` (resolved / regressed findings)",
@@ -1856,7 +1870,6 @@ def main():
             args.script,
             args.plan,
             stl_path=args.stl,
-            allow_fix=args.fix,
             stl_dir=args.stl_dir,
             model_3mf_path=args.model_3mf,
             orientation=orientation,
@@ -1881,7 +1894,6 @@ def main():
                 }
             ],
             "print_recipe": None,
-            "fix_rounds": 0,
         }
 
     print(json.dumps(report, indent=2))

@@ -2,6 +2,7 @@
 
 import json
 import math
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -369,78 +370,6 @@ def test_typed_occ_error_classified_as_severity_error(monkeypatch):
     assert issues[0]["severity"] == "error"
 
 
-def test_fix_loop_model_missing_config_is_none(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    assert quality_gate._fix_loop_model() is None
-
-
-def test_fix_loop_model_inline_is_none(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "skill_config.json").write_text(json.dumps({"models": {"fix_loop": "inline"}}))
-    assert quality_gate._fix_loop_model() is None
-
-
-def test_fix_loop_model_null_models_is_none(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "skill_config.json").write_text(json.dumps({"models": None}))
-    assert quality_gate._fix_loop_model() is None
-
-
-def test_fix_loop_model_configured(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "skill_config.json").write_text(
-        json.dumps({"models": {"fix_loop": "claude-sonnet-5"}})
-    )
-    assert quality_gate._fix_loop_model() == "claude-sonnet-5"
-
-
-def test_call_claude_appends_model_flag_when_configured(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "skill_config.json").write_text(
-        json.dumps({"models": {"fix_loop": "claude-sonnet-5"}})
-    )
-    captured = {}
-
-    class _Result:
-        returncode = 0
-        stdout = "```python\nresult = 1\n```"
-        stderr = ""
-
-    def _fake_run(cmd, **kwargs):
-        captured["cmd"] = cmd
-        return _Result()
-
-    monkeypatch.setattr(quality_gate.subprocess, "run", _fake_run)
-    quality_gate._call_claude("fix this")
-    assert captured["cmd"] == [
-        "claude",
-        "-p",
-        "fix this",
-        "--tools",
-        "",
-        "--model",
-        "claude-sonnet-5",
-    ]
-
-
-def test_call_claude_no_model_flag_when_inline(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    captured = {}
-
-    class _Result:
-        returncode = 0
-        stdout = "```python\nresult = 1\n```"
-        stderr = ""
-
-    def _fake_run(cmd, **kwargs):
-        captured["cmd"] = cmd
-        return _Result()
-
-    monkeypatch.setattr(quality_gate.subprocess, "run", _fake_run)
-    quality_gate._call_claude("fix this")
-    assert captured["cmd"] == ["claude", "-p", "fix this", "--tools", ""]
-
-
 # ---- finding action classification ----------------------------------------
 
 
@@ -487,9 +416,7 @@ def test_run_gate_sets_action_on_every_issue(monkeypatch, tmp_path):
     assert next(i for i in report["issues"] if i["type"] == "non_watertight")["action"] == "fix"
 
 
-def test_default_run_gate_reports_without_fixing(monkeypatch, tmp_path):
-    # Regression: allow_fix defaults to False, so an erroring script must be left
-    # byte-identical and no fix round should run.
+def test_run_gate_leaves_script_byte_identical(monkeypatch, tmp_path):
     script = tmp_path / "part.py"
     script_bytes = b"# original script\n"
     script.write_bytes(script_bytes)
@@ -507,16 +434,21 @@ def test_default_run_gate_reports_without_fixing(monkeypatch, tmp_path):
         quality_gate, "_run_wrapper_check", lambda *a, **k: ([error_issue], None, None, [])
     )
 
-    def _unexpected_call(*a, **k):
-        raise AssertionError("_call_claude must not run when allow_fix is False")
-
-    monkeypatch.setattr(quality_gate, "_call_claude", _unexpected_call)
-
     report = quality_gate.run_gate(str(script), str(plan))
 
-    assert report["fix_rounds"] == 0
+    assert "fix_rounds" not in report
     assert report["passed"] is False
     assert script.read_bytes() == script_bytes
+
+
+def test_cli_rejects_removed_fix_flag(monkeypatch, capsys):
+    monkeypatch.setattr(
+        sys, "argv", ["quality_gate.py", "--script", "a.py", "--plan", "p.json", "--fix"]
+    )
+    with pytest.raises(SystemExit) as exc:
+        quality_gate.main()
+    assert exc.value.code == 2
+    assert "--fix" in capsys.readouterr().err
 
 
 # ---- hinge-guard-lint stage ------------------------------------------------
@@ -1084,3 +1016,15 @@ def test_wrapper_check_cad_intent_omits_wall_min(monkeypatch, tmp_path):
     assert "--wall-min" not in seen["cmd"]
     quality_gate._run_wrapper_check(script, {"constraints": {}})
     assert "--wall-min" in seen["cmd"]
+
+
+def test_gate_stage_registry_order_invariants():
+    names = [s.name for s in quality_gate.GATE_STAGES]
+    assert len(names) == len(set(names))
+    pos = {n: i for i, n in enumerate(names)}
+    # every stage that raw-indexes the plan runs after the validation that gates it
+    for stage in quality_gate.GATE_STAGES:
+        if stage.needs_valid_plan:
+            assert pos["plan_validation"] < pos[stage.name]
+    # feature_presence and oracle read what edge_treatment parks in ctx.shared
+    assert pos["edge_treatment"] < pos["feature_presence"] < pos["oracle"]

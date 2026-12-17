@@ -267,13 +267,8 @@ def test_gate_surfaces_plate_clearance(tmp_path, good_script):
     report = quality_gate.run_gate(
         str(good_script),
         str(plan_path),
-        allow_fix=False,
         stl_dir=str(tmp_path),
     )
     assert report["passed"] is False
     clearance = _clearance_issues(report["issues"])
     assert len(clearance) == 1
-
-    # The finding renders into the fix prompt the auto-fixer would see.
-    prompt = quality_gate._render_fix_prompt(str(good_script), report["issues"])
-    assert "plate_clearance" in prompt

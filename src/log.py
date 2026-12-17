@@ -36,6 +36,8 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from milestones import MILESTONES
+
 
 def append_line(path: str | Path, milestone: str, text: str) -> str:
     """Append `- <milestone>: <text>` to path (created if absent). Returns the line."""
@@ -523,8 +525,6 @@ def _cmd_add(args: argparse.Namespace) -> int:
 
 
 def _cmd_journal_append(args: argparse.Namespace) -> int:
-    from pipeline import MILESTONES  # lazy: pipeline imports this module
-
     if args.milestone.partition(":")[0] in MILESTONES:
         print(
             f"journal: {args.milestone} is a pipeline milestone; record it with "

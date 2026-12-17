@@ -79,7 +79,6 @@ def _run(good_script, plan_path, monkeypatch, kinematic_marker):
     return quality_gate.run_gate(
         str(good_script),
         plan_path,
-        allow_fix=False,
         stl_dir=str(good_script.parent),
     )
 
@@ -122,7 +121,6 @@ def test_each_validator_error_maps_to_one_issue(tmp_path, good_script, monkeypat
     report = quality_gate.run_gate(
         str(good_script),
         _write(tmp_path, _valid_plan()),
-        allow_fix=False,
         stl_dir=str(good_script.parent),
     )
     invalid = _plan_invalid(report["issues"])
