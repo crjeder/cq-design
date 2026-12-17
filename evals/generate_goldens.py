@@ -88,7 +88,7 @@ def box_lid():
 
 
 def _hinged_latch_leaves():
-    from blocks.joints import pin_hinge
+    from blocks.joints import pin_hinge  # noqa: TID251
 
     return pin_hinge(length=30, knuckles=3, leaf_w=20, leaf_t=4, d_filament=1.9, clearance=0.3)
 

@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-import cadgenbench_run  # type: ignore[import-not-found]  # noqa: E402  # pyright: ignore[reportMissingImports]
+import cadgenbench_run  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
 
 
 def _extents(shape):

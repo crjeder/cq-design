@@ -572,6 +572,7 @@ def render_planning(
                         "nozzle_mm",
                         "constraints",
                         "fit_clearance_mm",
+                        "horizontal_hole_allowance_mm",
                         "design_intent",
                     )
                     if k in profile
@@ -647,7 +648,7 @@ def agent_model_alias(model_id: str) -> str:
     return next((a for a in ("fable", "opus", "sonnet", "haiku") if a in model_id), model_id)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0915
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

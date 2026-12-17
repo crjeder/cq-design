@@ -103,6 +103,23 @@ run real CadQuery scripts (a few seconds each).
   keyed by session id, safe to delete, and must not be bundled into `lib/` or a
   deliverable. The eval scorecard reads it as a cost source; nothing else depends on it.
 
+## Code Quality Gates
+
+Run before finishing a change (a `PostToolUse` hook in `.claude/settings.json` runs the
+ruff pair on each edited `.py` file):
+
+```bash
+uv run ruff check src tests evals && uv run ruff format --check src tests evals
+uv run vulture            # dead code; baseline in vulture_whitelist.txt
+uv run pylint src         # duplicate code (12+ similar lines)
+uv run python src/gen_symbols.py   # refresh SYMBOLS.md after adding/renaming public symbols
+```
+
+- Ruff enforces ceilings (complexity 15, 15 branches, 60 statements, 10 args, 6 returns)
+  and bans `blocks.<submodule>` imports outside `src/blocks` and `tests` (TID251).
+  Existing offenders carry a `# noqa` baseline: do not add new ones, shrink them.
+- Before writing a helper, check [SYMBOLS.md](SYMBOLS.md).
+
 ## File Layout
 
 [FILES.md](FILES.md) is the single repository layout tree (one line per file). **Full

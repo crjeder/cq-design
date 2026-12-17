@@ -95,7 +95,7 @@ _OCC_HINT_DEFAULT = (
 
 # Runtime cq_verify helper failures surface as a RuntimeError whose message carries a
 # "[cq-verify:<kind>:<label>] <detail>" marker. Classify those into typed errors instead
-# of the generic occ_exception fallback so the fix loop knows the exact feature.
+# of the generic occ_exception fallback so the part loop knows the exact feature.
 _VERIFY_MARKER_RE = re.compile(r"\[cq-verify:(?P<kind>\w+):(?P<label>[^\]]*)\]\s*(?P<detail>.*)")
 
 _VERIFY_HINTS = {
@@ -304,7 +304,7 @@ def _compute_geometry(
         },
         "volume_cm3": vol,
         "weight_g": weight,
-        "face_count": int(len(tm.faces)),
+        "face_count": len(tm.faces),
     }
 
     # Non-manifold edge detection
@@ -588,7 +588,7 @@ def _new_files_by_ext(search_dir: str, after_mtime: float, exts: tuple) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def _render_preview(
+def _render_preview(  # noqa: PLR0913
     script_path: str,
     skill_root: str,
     views: str,
@@ -1071,7 +1071,7 @@ def _record_history(script: str, result: dict) -> None:
     record_run(path, ok, attempt=attempt)
 
 
-def main():
+def main():  # noqa: C901, PLR0912, PLR0915
     _TIMING["started"] = time.perf_counter()
     args = _build_arg_parser().parse_args()
 

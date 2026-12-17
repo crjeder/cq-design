@@ -8,7 +8,7 @@ import trimesh
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-import cadprompt_bench  # noqa: E402  # pyright: ignore[reportMissingImports]
+import cadprompt_bench  # pyright: ignore[reportMissingImports]
 
 
 def _score(produced, golden, tmp_path):

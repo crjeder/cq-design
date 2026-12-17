@@ -370,7 +370,7 @@ def keeper_lock_eye_probes(
     ]
 
 
-def keeper_lock_hook(
+def keeper_lock_hook(  # noqa: PLR0913
     eye_plate_d: float = 5.0,
     arch_t: float = 1.6,
     leg_h: float = 12.5,
@@ -449,7 +449,7 @@ def keeper_lock_hook(
     return body.cut(ramp)
 
 
-def keeper_lock_hook_probes(
+def keeper_lock_hook_probes(  # noqa: PLR0913
     eye_plate_d: float = 5.0,
     arch_t: float = 1.6,
     leg_h: float = 12.5,

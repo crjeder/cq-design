@@ -578,7 +578,7 @@ def run_kinematic_check(
     if not kinematics:
         return []
 
-    from blocks.validate import get_block
+    from blocks.validate import get_block  # noqa: TID251
     from units import iter_kinematics_entries, iter_unions
 
     issues: list[dict] = []

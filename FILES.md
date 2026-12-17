@@ -33,6 +33,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     install_check.py         # Reports whether the plugin and the standalone skill are both installed (read-only)
     print_orientation.py     # Computes bed-relative print orientation by minimizing support/overhang cost.
     fin_placement.py        # Suggests breakaway-fin placements for a print-pose STL's overhangs (advisory JSON)
+    gen_symbols.py          # Writes SYMBOLS.md (public function/class index of src/); `--check` for staleness
     print_finishing.py       # Print-pose helpers: orientation scoring on the finished solid, pose-stability guard
                               # `--speed-model` (toolpath_speed.py) adds a min_print_time mode.
     fem_check.py              # FEM stress advisor (optional `fem` dep group): solves a declared load case,
@@ -67,6 +68,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     deliverables.py          # User-facing files, all in print pose: named 3MF, per-union/plate STL, STEP/OBJ/IGES/SCAD (called by build.py)
     estampo_export.py        # estampo.toml writer for `--formats estampo` (pure text; called by deliverables.py)
     build_template.py        # build.py template copied to build/; writes the preferred (or --formats) model files to out/
+    claude_envelope.py       # `claude -p` JSON envelope check: output_token_error -> {field, value} when the run hit the output-token cap
     log.py                   # Build-time logs: `attempt` (per-attempt log -> build/attempts.jsonl;
                              # fold_attempts, --hook PostToolUse entry point), `journal` (milestone
                              # log -> build/journal.md, see skill/resume.md), `request` (BUILD_PLAN.json's

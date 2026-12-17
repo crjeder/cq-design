@@ -38,6 +38,17 @@ Same cost axis as `request_log`'s `level`:
 
 No dimension leaves Phase 1 as `-1`.
 
+**Tolerance by source.** How far to trust a value depends on where it came from; state the
+margin next to any mating dimension and let the planner's fit clearance sit on top of it:
+
+| Source | Origin tag | Margin |
+|---|---|---|
+| Hand-measured by the user | `# user` | 0.5 mm |
+| Datasheet or spec | `# researched` | 0.2 mm |
+| Guess | `# assumed` | 2 mm |
+
+A guess is named as an assumption in the reformulation, as above.
+
 ## Dimension lookup
 
 Only when a named real product, PCB, or connector has dimensions not already known.

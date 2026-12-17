@@ -42,6 +42,7 @@ MATERIALS = ("PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC")
 MATERIAL_ALIASES = {"PA6": "PA", "PA12": "PA", "PAHT": "PA", "PA66": "PA", "PCTG": "PETG"}
 NEVER_WRITTEN = (
     "fit_clearance_mm",
+    "horizontal_hole_allowance_mm",
     "constraints.wall_min_mm",
     "constraints.dimension_tolerance_mm",
     "constraints.bridge_max_mm",
@@ -126,7 +127,7 @@ def resolve(index: dict, kind: str, name: str) -> tuple[dict, list[Path]]:
     while current:
         if current in seen:
             raise OrcaError(
-                "inheritance_cycle", f"{kind} '{name}' inherits in a cycle: {seen + [current]}"
+                "inheritance_cycle", f"{kind} '{name}' inherits in a cycle: {[*seen, current]}"
             )
         if current not in index[kind]:
             if not seen:

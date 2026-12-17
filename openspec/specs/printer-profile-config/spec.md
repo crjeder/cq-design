@@ -6,7 +6,9 @@ Defines the repo-root `profile.json` file that records a user's default printer,
 material, nozzle, and constraint settings, the schema it must conform to, how it is seeded
 into a new working directory, and how per-model overrides persist back to it as the new
 project default.
+
 ## Requirements
+
 ### Requirement: Repo-root printer profile file
 
 The system SHALL support an optional `profile.json` file in the working directory
@@ -279,7 +281,6 @@ numbers `x`, `y`, `z`, all required when present.
 - **WHEN** `profile.json` declares `"build_volume_mm": {"x": 270, "y": 270, "z": 270}`
 - **THEN** validation passes
 
-
 ### Requirement: Optional design_intent field
 
 `src/printer_profile_schema.json` SHALL define an optional top-level `design_intent` with
@@ -293,3 +294,25 @@ is defined by the `design-intent-mode` capability.
 #### Scenario: Default profile
 - **WHEN** `src/profile.default.json` is validated
 - **THEN** validation passes and the file has no `design_intent` key
+
+### Requirement: Profile carries a snug fit clearance
+The profile schema SHALL accept an optional `snug` number (minimum 0) in `fit_clearance_mm`, and `src/profile.default.json` SHALL set it. The planning prompt SHALL resolve a `snug` mating interface's `clearance_mm` from the profile value, with a built-in fallback when absent.
+
+#### Scenario: Snug accepted
+- **WHEN** a profile sets `fit_clearance_mm.snug`
+- **THEN** profile validation passes and the planning prompt shows the value
+
+#### Scenario: Older profile without snug
+- **WHEN** a profile has `fit_clearance_mm` without `snug`
+- **THEN** validation passes and the planner uses the built-in snug fallback
+
+### Requirement: Profile carries a horizontal-hole allowance
+The profile schema SHALL accept an optional `horizontal_hole_allowance_mm` number (minimum 0): the diameter added to a horizontal hole that must mate. `src/profile.default.json` SHALL set it, the planning render SHALL include it, and an Orca import SHALL NOT write it.
+
+#### Scenario: Value reaches the planner
+- **WHEN** a valid profile sets `horizontal_hole_allowance_mm`
+- **THEN** the rendered planning prompt's profile block contains it
+
+#### Scenario: Orca import leaves it alone
+- **WHEN** an Orca import updates a profile that has `horizontal_hole_allowance_mm`
+- **THEN** the value is unchanged

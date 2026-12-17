@@ -506,7 +506,7 @@ def _dividers(
     return walls
 
 
-def gridfinity_bin(
+def gridfinity_bin(  # noqa: PLR0913
     cols: int = 1,
     rows: int = 1,
     height_u: int = 3,
@@ -619,7 +619,7 @@ def gridfinity_bin(
     return result.cut(holes) if holes is not None else result
 
 
-def gridfinity_bin_probes(
+def gridfinity_bin_probes(  # noqa: PLR0913
     cols: int = 1,
     rows: int = 1,
     height_u: int = 3,
