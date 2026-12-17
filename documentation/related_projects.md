@@ -18,6 +18,11 @@ rated Medium or better) and [related_candidates.md](related_candidates.md) (new 
 
 | Project | What it is | Rating | Ideas worth adapting / status |
 |---------|-----------|--------|-------------------------------|
+| https://github.com/pfrankov/slicer-copilot | slicing parameter tuner | | |
+| [ashishexee/chamfer-ai](https://github.com/ashishexee/chamfer-ai) | |
+| [XiLaoTr/third-wheel](https://github.com/XiLaoTr/third-wheel) | | |
+| [wilsonchenghy/prometheus-cad-harness](https://github.com/wilsonchenghy/prometheus-cad-harness) | | |
+| [theosib/print3d-fonts](https://github.com/theosib/print3d-fonts) | | | |
 | https://github.com/pfrankov/slicer-copilot | Node CLI (OpenAI-compatible LLM) that reads a Bambu Studio `.3mf` and tunes process settings for a goal (strength / speed / visual quality) with an explanation per change; never touches geometry; `--dry-run`, non-interactive mode | None | Read the README: slicer-setting tuning on finished projects, past this skill's delivery boundary; `sync_profile.py` covers the Orca presets |
 | https://github.com/mateustoin/3DReport | Local-first open-source quoting / order tracker for 3D-print sellers: drop a G-code, get real cost, send a quote by WhatsApp or PDF; 1 star | None | Read the repo description: print-shop business tooling, past this skill's delivery boundary; nothing for part design |
 | https://github.com/youttiao/agent-3d-lab | Chinese-language knowledge base + workflow + case library for coding agents doing 3D (STEP, URDF, MuJoCo); worked example reverse-engineers a Robotiq gripper finger; 0 stars | Low-Medium | Read the README: mostly notes on another text-to-CAD toolchain. Only data point worth a look is its docs/08 census of 2307 AI-generated 3D assets (slicable rate, licence traps, mesh -> CAD comparison), relevant to the mesh-input route; no code to adopt |
