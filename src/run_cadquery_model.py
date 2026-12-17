@@ -43,6 +43,7 @@ Exit codes:
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -433,6 +434,20 @@ def _aggregate_geometry(per_union: list[tuple[str, dict | None]]) -> dict | None
     }
 
 
+def _overlay_brep_geometry(geo: dict | None, exact: dict | None, density: float) -> None:
+    """Replace the mesh bbox/volume/weight with the shim's exact B-rep values, in place."""
+    if geo is None or not exact:
+        return
+    vol = exact["volume_mm3"]
+    if not (math.isfinite(vol) and vol > 0):
+        return
+    geo["bbox"] = {
+        k: round(float(v), 2) for k, v in zip(("x_mm", "y_mm", "z_mm"), exact["bbox"], strict=True)
+    }
+    geo["volume_cm3"] = round(vol / 1000, 3)
+    geo["weight_g"] = round(geo["volume_cm3"] * density, 1)
+
+
 def _attribute_to_union(errs: list[dict], uid: str, multi: bool) -> list[dict]:
     """Tag each error with its union id (and prefix the message) when a part has many unions."""
     if not multi:
@@ -682,11 +697,18 @@ def _run_geometry_checks(union_stls: list[str], args, result: dict) -> bool:
     per_union_geo: list[tuple[str, dict | None]] = []
     thin_regions_all: list = []
     watertight_all = True
+    exact_all: dict = {}
+    if union_stls:
+        sidecar = os.path.join(os.path.dirname(union_stls[0]), "brep_geometry.json")
+        if os.path.isfile(sidecar):
+            with open(sidecar, encoding="utf-8") as f:
+                exact_all = json.load(f)
 
     for stl in union_stls:
         uid = os.path.splitext(os.path.basename(stl))[0]
 
         geo_i, geo_errors_i, tm_i = _compute_geometry(stl, args.density)
+        _overlay_brep_geometry(geo_i, exact_all.get(uid), args.density)
         per_union_geo.append((uid, geo_i))
         result["errors"].extend(_attribute_to_union(geo_errors_i, uid, multi))
         # Per-union connectedness: a union expected to be one body that splits

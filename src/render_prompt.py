@@ -484,6 +484,8 @@ def render_audit(
             "CONNECTEDNESS": CONNECTEDNESS_SETTLED if settled else CONNECTEDNESS_ASKED,
             "PROBED_INTERFACES": _probed_note(part, report),
             "ACCEPTANCE_VISUAL": _visual_questions(visual or []),
+            "SKILL_DIR": SKILL_DIR.as_posix(),
+            "SCRIPT": script.as_posix(),
         },
     )
 

@@ -19,6 +19,11 @@ rated Medium or better) and [related_candidates.md](related_candidates.md) (new 
 | Project | What it is | Rating | Ideas worth adapting / status |
 |---------|-----------|--------|-------------------------------|
 | https://github.com/pfrankov/slicer-copilot | slicing parameter tuner | | |
+| [ashishexee/chamfer-ai](https://github.com/ashishexee/chamfer-ai) | |
+| [XiLaoTr/third-wheel](https://github.com/XiLaoTr/third-wheel) | | |
+| [wilsonchenghy/prometheus-cad-harness](https://github.com/wilsonchenghy/prometheus-cad-harness) | | |
+| [theosib/print3d-fonts](https://github.com/theosib/print3d-fonts) | | | |
+| https://github.com/pfrankov/slicer-copilot | Node CLI (OpenAI-compatible LLM) that reads a Bambu Studio `.3mf` and tunes process settings for a goal (strength / speed / visual quality) with an explanation per change; never touches geometry; `--dry-run`, non-interactive mode | None | Read the README: slicer-setting tuning on finished projects, past this skill's delivery boundary; `sync_profile.py` covers the Orca presets |
 | https://github.com/mateustoin/3DReport | Local-first open-source quoting / order tracker for 3D-print sellers: drop a G-code, get real cost, send a quote by WhatsApp or PDF; 1 star | None | Read the repo description: print-shop business tooling, past this skill's delivery boundary; nothing for part design |
 | https://github.com/youttiao/agent-3d-lab | Chinese-language knowledge base + workflow + case library for coding agents doing 3D (STEP, URDF, MuJoCo); worked example reverse-engineers a Robotiq gripper finger; 0 stars | Low-Medium | Read the README: mostly notes on another text-to-CAD toolchain. Only data point worth a look is its docs/08 census of 2307 AI-generated 3D assets (slicable rate, licence traps, mesh -> CAD comparison), relevant to the mesh-input route; no code to adopt |
 | https://github.com/anthonydaros/fatia-mcp | GPL-2.0 fork of a TypeScript MCP server preparing STL / 3MF for Bambu Studio: analyze model and settings, slice locally, compare configs or printers, calibration projects, optional Blender mesh edits; GUI-only printing, no printer connection | Low | Read the README: slicer-side preparation of finished meshes, which `build.py` / `sync_profile.py` already cover from the Orca presets; GPL rules out copying code. The printer-comparison idea (same part sliced for several printers) is the only part with a design-time angle |
@@ -453,17 +458,17 @@ rated Medium or better) and [related_candidates.md](related_candidates.md) (new 
 ## Commercial offerings
 | Product | What it is | Rating | Ideas worth adapting / status |
 |---------|-----------|--------|-------------------------------|
-| Tripo AI | Fast AI 3D model generation for concept work | | |
-| 3D AI Studio | Best free AI 3D model generator to start with | | |
-| Meshy | The AI 3D model editor that wins on textures | | |
-| Sloyd | Parametric 3D model creator for game-ready assets | | |
-| 3D Model Maker | Creates 3D model files from a single photo | | |
-| Rodin | AI 3D model generator with the sharpest geometry | | |
-| Vizcom | Turns hand sketches into 3D models in minutes | | |
-| Spline | Generates 3D scenes built for the web | | |
-| [Polycam](https://poly.cam) | Floor plan and room scanning to 3D | | |
-| [Kaedim](https://www.kaedim3d.com/) | AI 3D model generation with a human quality pass | | |
-| [Hi3D](https://www.hi3d.ai) | | | |
+| Tripo AI | Fast AI 3D model generation for concept work | None | Description only: closed mesh generator for concept art, no parametric source |
+| 3D AI Studio | Best free AI 3D model generator to start with | None | Description only: closed mesh generator, no parametric source |
+| Meshy | The AI 3D model editor that wins on textures | None | Description only: texture-focused mesh generation; nothing for printable parts |
+| Sloyd | Parametric 3D model creator for game-ready assets | Low | Description only: parametric generators with sliders is the same idea as `PARAMS`, but for game props, with no print or dimension-accuracy focus |
+| 3D Model Maker | Creates 3D model files from a single photo | None | Description only: photo -> mesh, no exact dimensions |
+| Rodin | AI 3D model generator with the sharpest geometry | Low | Description only: best-geometry mesh generator; a possible source for the mesh-input route, not for parametric parts |
+| Vizcom | Turns hand sketches into 3D models in minutes | None | Description only: industrial-design concept rendering, no CAD output for printing |
+| Spline | Generates 3D scenes built for the web | None | Description only: web 3D scenes, not manufacturing |
+| [Polycam](https://poly.cam) | Floor plan and room scanning to 3D | Low | Description only: scan source for the mesh-input route, no parametric output |
+| [Kaedim](https://www.kaedim3d.com/) | AI 3D model generation with a human quality pass | None | Description only: game-asset meshes, human-in-the-loop service; no parametric source |
+| [Hi3D](https://www.hi3d.ai) | Hosted AI 3D generator (name and URL only; no description was given) | None | Not inspected: presumably a mesh generator like the rows above |
 
 ## Details
 

@@ -11,7 +11,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
   src/
     run_cadquery_model.py    # Model runner / DFM wrapper (emits JSON contract)
     run_model_shim.py        # runpy shim that auto-exports `result` to STL
-    measure_brep.py          # B-rep measurements + declarative CHECKS evaluator
+    measure_brep.py          # B-rep measurements, CHECKS evaluator, `measure` CLI
     mesh_gate.py             # CADGenBench-equivalent STEP mesh gate (topology-stitched, closed manifold)
     cq_verify.py             # Construction-time assertions (verify_boolean, verify_feature_bounds, check_workplane, verify_stage, verify_backed, check_fillet/chamfer/ligament, check_cut_depth, check_hole_on_face)
     quality_gate.py          # DFM + geometry/overhang aggregation; report-only
