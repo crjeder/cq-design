@@ -266,6 +266,14 @@ def test_render_planning_absent_and_invalid_profile(tmp_path):
     assert "take printer, material, nozzle" in text
 
 
+def test_render_planning_profile_block_carries_fit_numbers():
+    default = Path(rp.__file__).parent / "profile.default.json"
+    text, status, _ = rp.render_planning("req", None, default)
+    assert status == "loaded"
+    assert '"snug": 0.12' in text
+    assert '"horizontal_hole_allowance_mm": 0.15' in text
+
+
 def test_render_research_with_and_without_known_context():
     text = rp.render_research("- iPhone 15 Pro width", None)
     assert "iPhone 15 Pro width" in text

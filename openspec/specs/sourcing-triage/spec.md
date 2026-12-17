@@ -5,7 +5,9 @@
 Defines Phase 0 sourcing triage: searching for an existing model that answers
 the user's request before any from-scratch design begins, and the decision
 ladder that classifies and reuses what is found.
+
 ## Requirements
+
 ### Requirement: Phase 0 runs before requirements analysis
 The skill SHALL provide a Phase 0 sourcing triage, documented in `skill/phase0_sourcing.md` and entered before Phase 1, that searches for existing models answering the user's request before any from-scratch design begins. The search SHALL be dispatched to the Sourcing agent (rendered `prompts/sourcing.md`, see the `sourcing-prompt-rendering` and `subagent-orchestration` capabilities) rather than run inline or reuse Phase 1's search workflow by reference. The user SHALL be able to skip Phase 0 by requesting a from-scratch design explicitly.
 
@@ -183,3 +185,9 @@ to the user at the reuse decision.
 - **THEN** the license, source URL, rung, and the agent's verdict are recorded in
   `planning_notes` (or the delivery summary when no plan exists) and stated to the user
 
+### Requirement: Phase 0 states that a found model is not the real object
+`skill/phase0_sourcing.md` SHALL state that a downloaded model is someone's drawing of an object, so a fit checked against it is not a fit against the real object.
+
+#### Scenario: Statement present
+- **WHEN** `skill/phase0_sourcing.md` is read
+- **THEN** it contains the statement, in one place applying to every rung that uses a found model

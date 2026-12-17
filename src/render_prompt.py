@@ -570,6 +570,7 @@ def render_planning(
                         "nozzle_mm",
                         "constraints",
                         "fit_clearance_mm",
+                        "horizontal_hole_allowance_mm",
                         "design_intent",
                     )
                     if k in profile
