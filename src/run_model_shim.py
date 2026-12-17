@@ -5,7 +5,9 @@ Called by run_cadquery_model.py as:
     python run_model_shim.py path/to/model.py
 
 The wrapper sets cwd to a private temp dir before invoking this shim, so the
-exported STL lands there where the wrapper can find it.
+exported STL lands there where the wrapper can find it. Every other result goes back as a
+`@@cq-shim@@ {"<key>": <value>}` line on stdout (keys `timing`, `checks`, `brep`, `deliver`),
+which the wrapper parses and strips; no sidecar JSON file is written.
 """
 
 import glob
@@ -17,6 +19,12 @@ import time
 
 from units import KEEP_OUT_KEY
 
+MARKER = "@@cq-shim@@ "
+
+
+def _emit(key: str, value: object) -> None:
+    print("\n" + MARKER + json.dumps({key: value}), flush=True)
+
 
 def main() -> None:
     script_path = sys.argv[1]
@@ -25,8 +33,7 @@ def main() -> None:
     started = time.perf_counter()
     import cadquery  # noqa: F401
 
-    with open("shim_timing.json", "w", encoding="utf-8") as f:
-        json.dump({"cadquery_import_ms": round((time.perf_counter() - started) * 1000)}, f)
+    _emit("timing", {"cadquery_import_ms": round((time.perf_counter() - started) * 1000)})
 
     # Run the model script.  runpy sets __file__ correctly so relative paths
     # inside the script (e.g. reading a companion CSV) resolve as expected.
@@ -37,8 +44,7 @@ def main() -> None:
 
         failed = run_checks(ns["CHECKS"], ns)
         if failed:
-            with open("checks_result.json", "w", encoding="utf-8") as f:
-                json.dump(failed, f)
+            _emit("checks", failed)
 
     result = ns.get("result")
     if result is None:
@@ -64,14 +70,12 @@ def main() -> None:
             reason = mesh_gate_error(shape.wrapped)
             if reason:
                 checks[uid] = [f"Mesh: {reason}"]
-    with open("brep_check.json", "w", encoding="utf-8") as f:
-        json.dump(checks, f)
+    _emit("brep", checks)
 
     # --deliver without --print-rotate: write the delivery formats from this load instead of
-    # having the wrapper import the script a second time. The wrapper reads the manifest.
+    # having the wrapper import the script a second time. The wrapper reads the `deliver` record.
     # An invalid body is never delivered.
-    deliver_manifest = os.environ.get("CQ_DELIVER_MANIFEST")
-    if deliver_manifest and not any(checks.values()):
+    if os.environ.get("CQ_DELIVER_FORMATS") and not any(checks.values()):
         from exporters import export_loaded
 
         manifest: dict[str, object]
@@ -85,8 +89,7 @@ def main() -> None:
             manifest = {"paths": paths}
         except Exception as exc:
             manifest = {"error": str(exc)}
-        with open(deliver_manifest, "w", encoding="utf-8") as f:
-            json.dump(manifest, f)
+        _emit("deliver", manifest)
 
     # Skip auto-export if the script already wrote an STL itself.
     if glob.glob("*.stl") or glob.glob("*.STL"):

@@ -53,18 +53,11 @@ def test_self_supporting_part_has_no_fins(cube_stl):
     assert fin_placement.suggest_fins(mesh, OVERHANG_DEG) == []
 
 
-def test_cli_emits_contract_and_leaves_input_untouched(arm_stl, capsys):
+def test_suggest_fins_reads_only_and_finds_one_fin(arm_stl):
     before = Path(arm_stl).read_bytes()
-    rc = fin_placement.main([arm_stl, "--overhang-deg", "45"])
-    out = json.loads(capsys.readouterr().out)
-    assert rc == 0 and out["success"] is True and out["errors"] == [] and len(out["fins"]) == 1
+    fins = fin_placement.suggest_fins(trimesh.load(arm_stl, force="mesh"), OVERHANG_DEG)
+    assert len(fins) == 1
     assert Path(arm_stl).read_bytes() == before
-
-
-def test_cli_reports_unreadable_file(tmp_path, capsys):
-    rc = fin_placement.main([str(tmp_path / "missing.stl")])
-    out = json.loads(capsys.readouterr().out)
-    assert rc == 1 and out["success"] is False and out["errors"][0]["type"] == "file_error"
 
 
 def test_to_build_pose_undoes_rotation(arm_stl):

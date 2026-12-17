@@ -36,7 +36,6 @@ from units import (
     layer_height_mm,
     make_issue,
     object_groups,
-    run_stl_dir_check_cli,
     stl_path,
 )
 
@@ -250,18 +249,3 @@ def run_plate_clearance_check(
         )
 
     return issues
-
-
-def main() -> None:
-    run_stl_dir_check_cli(
-        "Plate-clearance validation",
-        "Directory holding exported assembled <part_id>.stl files",
-        run_plate_clearance_check,
-        pass_plan_path=True,
-    )
-
-
-if __name__ == "__main__":
-    from log import timed_cli
-
-    timed_cli("plate_clearance_check", main)

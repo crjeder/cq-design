@@ -28,7 +28,6 @@ from units import (
     iter_unions,
     keep_out_zone_key,
     make_issue,
-    run_stl_dir_check_cli,
     stl_path,
 )
 
@@ -250,17 +249,3 @@ def run_keep_out_check(plan: dict, stl_dir: str, *, parts_dir: str | None = None
         )
 
     return issues
-
-
-def main() -> None:
-    run_stl_dir_check_cli(
-        "Keep-out-zone validation",
-        "Directory holding exported <union_id>.stl and keep_out__*.stl files",
-        run_keep_out_check,
-    )
-
-
-if __name__ == "__main__":
-    from log import timed_cli
-
-    timed_cli("keep_out_check", main)

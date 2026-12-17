@@ -26,10 +26,7 @@ Usage:
     python3 gridfinity_check.py --script build/plate.py --kind baseplate --cells 3x2
 """
 
-import argparse
-import json
 import os
-import sys
 from typing import Any
 
 from blocks.gridfinity import (  # noqa: TID251
@@ -430,40 +427,3 @@ def run_gridfinity_check(
         issues.extend(_check_base_profile(name, solid, det))
         issues.extend(_check_mates(name, solid, det))
     return issues, detected
-
-
-def _parse_cells(value: str) -> tuple[int, int]:
-    try:
-        cols, rows = (int(part) for part in value.lower().split("x", 1))
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"--cells expects COLSxROWS, got {value!r}") from None
-    if cols < 1 or rows < 1:
-        raise argparse.ArgumentTypeError(f"--cells must be positive, got {value!r}")
-    return cols, rows
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Gridfinity standard conformance check")
-    parser.add_argument("--script", required=True, help="Path to the part script to check")
-    parser.add_argument(
-        "--kind",
-        choices=("auto", "bin", "baseplate"),
-        default="auto",
-        help="What the part is meant to be (default: read it from the geometry)",
-    )
-    parser.add_argument(
-        "--cells",
-        type=_parse_cells,
-        help="Intended grid size as COLSxROWS (default: read it from the footprint)",
-    )
-    args = parser.parse_args()
-
-    issues, detected = run_gridfinity_check(args.script, args.kind, args.cells)
-    print(json.dumps({"issues": issues, "detected": detected}, indent=2))
-    sys.exit(1 if any(i["severity"] == "error" for i in issues) else 0)
-
-
-if __name__ == "__main__":
-    from log import timed_cli
-
-    timed_cli("gridfinity_check", main)

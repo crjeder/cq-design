@@ -25,7 +25,6 @@ imperceptible in the default whole-part framing -- see DETAIL_VIEW_SIZE.
 """
 
 import os
-import sys
 
 import cadquery as cq
 import numpy as np
@@ -700,26 +699,3 @@ def render_multi_view(
 # ---------------------------------------------------------------------------
 # CLI (for quick manual testing)
 # ---------------------------------------------------------------------------
-
-
-def main():
-    import argparse
-
-    parser = argparse.ArgumentParser(
-        description="Render a CadQuery model script preview (run via render_preview.py)"
-    )
-    parser.add_argument(
-        "--help-note",
-        action="store_true",
-        help="Show usage note",
-    )
-    parser.parse_args()
-    print(
-        "preview.py is a library. Use render_preview.py to render from a model script.",
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
-
-if __name__ == "__main__":
-    main()

@@ -8,8 +8,8 @@ own union with `sacrificial: true` in `BUILD_PLAN.json` (never fuse it into the 
 The quality gate emits a `fin_hint` info finding (with suggested `anchor_xyz_mm`,
 `outward_xyz`, `height_mm`, `length_mm`, and `build_*` fields in the build pose) for each
 overhang it flags. Opt out with `"fin_hints": false` in `BUILD_PLAN.json` `constraints`; the
-gate reads the plan on every run, so the flag needs no other carrying. `src/fin_placement.py`
-gives the same suggestions standalone.
+gate reads the plan on every run, so the flag needs no other carrying. `fin_placement.suggest_fins`
+produces the suggestions (no CLI).
 
 ## Dimensions
 

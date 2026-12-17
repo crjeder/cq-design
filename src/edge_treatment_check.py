@@ -32,8 +32,6 @@ Usage:
         --orientations build/orientations.json
 """
 
-import argparse
-import json
 import math
 import os
 from collections.abc import Callable
@@ -41,10 +39,7 @@ from typing import Any
 
 from placement import transform_direction
 from units import (
-    add_plan_argument,
     bbox_envelope,
-    emit_issues,
-    load_plan,
     make_issue,
     resolve_unions,
 )
@@ -305,31 +300,3 @@ def run_edge_treatment_check(
             )
         )
     return issues
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Chamfer / Fillet edge-treatment validation")
-    add_plan_argument(parser)
-    parser.add_argument("--script", required=True, help="Path to the part's <id>.py script")
-    parser.add_argument(
-        "--orientations",
-        default=None,
-        help="Per-union orientations JSON (build/orientations.json); omit to classify in "
-        "the build pose",
-    )
-    args = parser.parse_args()
-
-    plan = load_plan(args.plan)
-    orientations = {}
-    if args.orientations and os.path.isfile(args.orientations):
-        with open(args.orientations, encoding="utf-8") as f:
-            orientations = json.load(f)
-
-    issues = run_edge_treatment_check(plan, args.script, orientations)
-    emit_issues(issues, fail_on_error=False)
-
-
-if __name__ == "__main__":
-    from log import timed_cli
-
-    timed_cli("edge_treatment_check", main)

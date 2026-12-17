@@ -8,11 +8,6 @@ Prints {"located": true, "bbox": {"min", "max"}, "center", "axis", "normal", "de
 or {"located": false} when no solid face lies near the position.
 """
 
-import argparse
-import json
-import sys
-from typing import cast
-
 from section_select import _axis_index
 
 AXES = "xyz"
@@ -120,39 +115,3 @@ def feature_frame(shape, position, diameter_mm=None, size_mm=None):
         "normal": normal,
         "depth_mm": round(hi[idx] - lo[idx], 3),
     }
-
-
-def main():
-    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("script")
-    parser.add_argument("--center", required=True, metavar="X,Y,Z")
-    parser.add_argument("--diameter", type=float)
-    parser.add_argument("--size", metavar="W,H")
-    args = parser.parse_args()
-
-    try:
-        center = [float(v) for v in args.center.split(",")]
-        if len(center) != 3:
-            raise ValueError("--center must be 3 comma-separated values")
-        size = [float(v) for v in args.size.split(",")] if args.size else None
-        import cadquery as cq
-
-        from exporters import _load_result
-        from units import KEEP_OUT_KEY
-
-        result = _load_result(args.script)
-        shape: cq.Shape
-        if isinstance(result, dict):
-            vals = cast(list[cq.Shape], [wp.val() for k, wp in result.items() if k != KEEP_OUT_KEY])
-            shape = cq.Compound.makeCompound(vals)
-        else:
-            shape = cast(cq.Shape, result.val())
-        frame = feature_frame(shape, center, args.diameter, size)
-    except Exception as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        sys.exit(1)
-    print(json.dumps(frame or {"located": False}))
-
-
-if __name__ == "__main__":
-    main()

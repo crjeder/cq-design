@@ -32,13 +32,12 @@ Usage:
     python3 feature_presence_check.py --plan BUILD_PLAN.json --script build/body.py
 """
 
-import argparse
 import math
 import os
 from collections.abc import Callable
 from typing import Any
 
-from units import add_plan_argument, bbox_envelope, emit_issues, load_plan, make_issue
+from units import bbox_envelope, make_issue
 
 # Interface types whose feature is emitted through a hooked `.cut`/`.union` boolean.
 _ASSERTABLE_TYPES = frozenset(
@@ -243,20 +242,3 @@ def run_feature_presence_check(
             )
 
     return issues
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Feature-presence validation")
-    add_plan_argument(parser)
-    parser.add_argument("--script", required=True, help="Path to the part script to re-run")
-    args = parser.parse_args()
-
-    plan = load_plan(args.plan)
-    issues = run_feature_presence_check(plan, args.script)
-    emit_issues(issues)
-
-
-if __name__ == "__main__":
-    from log import timed_cli
-
-    timed_cli("feature_presence_check", main)

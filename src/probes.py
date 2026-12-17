@@ -21,10 +21,7 @@ Usage:
     python3 probes.py plan BUILD_PLAN.json --part <id>
 """
 
-import argparse
-import json
 import math
-import sys
 from collections.abc import Set as AbstractSet
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
@@ -291,35 +288,3 @@ def plan_probes(part: dict) -> tuple[list[Probe], list[str]]:
         }
         probes.append(Probe(**fields))
     return probes, unprobed
-
-
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    pp = sub.add_parser("plan", help="print the step-0 probes a plan part entry seeds")
-    pp.add_argument("plan")
-    pp.add_argument("--part", required=True)
-    args = ap.parse_args(argv)
-
-    with open(args.plan, encoding="utf-8") as f:
-        plan = json.load(f)
-    part = next((p for p in plan.get("parts", []) if p.get("id") == args.part), None)
-    if part is None:
-        print(json.dumps({"error": f"no part {args.part!r} in plan"}))
-        return 1
-    probes, unprobed = plan_probes(part)
-    print(
-        json.dumps(
-            {
-                "part_id": args.part,
-                "probes": [as_dict(p) for p in probes],
-                "unprobed_interfaces": unprobed,
-            },
-            indent=2,
-        )
-    )
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
