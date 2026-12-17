@@ -220,14 +220,13 @@ def test_group_flags_expand_and_role_model_wins():
         coder_model="B",
         validator_model="C",
         research_model="D",
-        role_model={"fix_loop": "inline"},
+        role_model={"oracle": "inline"},
     )
     assert cadgenbench_run.role_models(ns) == {
         "planner": "A",
         "part_author": "B",
-        "fix_loop": "inline",
         "auditor": "C",
-        "oracle": "C",
+        "oracle": "inline",
         "sourcing": "D",
         "research": "D",
     }

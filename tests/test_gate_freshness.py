@@ -66,7 +66,6 @@ def test_stale_export_surfaces_through_gate(tmp_path, good_script):
     report = quality_gate.run_gate(
         str(good_script),
         str(plan_path),
-        allow_fix=False,
         stl_dir=str(stl_dir),
     )
 

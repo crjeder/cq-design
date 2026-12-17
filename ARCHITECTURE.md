@@ -1,6 +1,7 @@
 # Sub-agent pipeline architecture
 
-Target architecture for splitting the cq-design pipeline into sub-agents.
+Architecture of the cq-design sub-agent pipeline (implemented; the diagram is a reading
+aid, the contract is `src/milestones.py` + `src/pipeline.py`, see "Pipeline order").
 Purpose: clean state per role, less main-session context pressure, per-role
 model routing (strong model for planning, cheaper model for part authoring).
 
@@ -87,6 +88,8 @@ gate, orange = main-session user interaction.
 
 `src/pipeline.py` owns the order of the steps (decision A in `documentation/pipeline.md`): it derives the state from `build/journal.md` and the artifacts, reports the allowed next steps and refuses invalid milestones. Claude still authors parts and runs the user checkpoints; resume and the builder's scope read the same `status`.
 
+**Single source of truth:** the `MILESTONES` table in `src/milestones.py`, read by `src/pipeline.py` (live state: `pipeline.py status`). The diagram above, `documentation/pipeline.md` and `skill/phase*.md` describe it and must not add or reorder gated steps on their own; `tests/test_pipeline_docs.py` fails when a milestone is missing from the phase docs or a phase doc names an unknown one.
+
 ## Agent roster
 
 | Agent | Model | Input | Output | Why it is an agent |
@@ -112,7 +115,8 @@ Remarks:
   error hints stays inside a single builder agent.
 - **Two audits, two owners.** "3D-printing failure points" is deterministic
   (`script_lint.py`, `run_cadquery_model.py`, `quality_gate.py`) - programs,
-  never agents. "Is the plan implemented" is the fresh-context LLM audit - the
+  never agents. The gate holds no agent: it only reports, and repair is the
+  builder's resume path. "Is the plan implemented" is the fresh-context LLM audit - the
   single strongest quality argument for the split.
 - **Escalation resumes, never respawns.** A builder that exhausts its attempts
   returns `blocked` + error summary; main asks the user; the SAME agent is

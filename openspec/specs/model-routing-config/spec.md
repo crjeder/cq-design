@@ -11,11 +11,12 @@ seeded, and how a missing config or key falls back rather than failing.
 ### Requirement: A working-directory config names the model for each LLM role
 
 A `skill_config.json` file in the working directory SHALL carry a `models` object with
-the keys `planner`, `part_author`, `fix_loop`, `sourcing`, `research`, `auditor`, and
+the keys `planner`, `part_author`, `sourcing`, `research`, `auditor`, and
 `oracle`. Each value SHALL be either a model id or the literal `"inline"`. A model id is
 passed to `claude -p --model` verbatim. `"inline"` means the role runs in the calling
 session, with no spawn and no `--model` flag. When a key is absent, the role SHALL use the
-value in the shipped `src/skill_config.default.json`. The agent file's `model:` SHALL NOT
+value in the shipped `src/skill_config.default.json`. A key that names no role (for example
+a leftover `fix_loop`) SHALL be ignored. The agent file's `model:` SHALL NOT
 be relied on, because hosts may ignore it.
 
 #### Scenario: Role model is read from the config
@@ -47,6 +48,11 @@ be relied on, because hosts may ignore it.
 - **WHEN** `render_prompt.py oracle` runs with no `skill_config.json`
 - **THEN** the output's `model` is `models.oracle` from `src/skill_config.default.json`,
   a Sonnet id, and `agent_model` is `sonnet`
+
+#### Scenario: Leftover fix_loop key is ignored
+
+- **WHEN** `skill_config.json` still carries `models.fix_loop`
+- **THEN** no role reads it and no error is raised
 
 ### Requirement: Every spawn passes the model explicitly
 
@@ -91,8 +97,7 @@ re-seeded, or merged.
 
 A missing `skill_config.json`, a missing `models` object, or a missing role key SHALL
 NOT abort the pipeline or the quality gate. Each affected role SHALL fall back to its
-documented default: strongest available for `planner`, mid-tier for `part_author`, and
-`inline` for `fix_loop`.
+documented default: strongest available for `planner` and mid-tier for `part_author`.
 
 #### Scenario: Pipeline runs in an unseeded directory
 
@@ -102,8 +107,8 @@ documented default: strongest available for `planner`, mid-tier for `part_author
 
 #### Scenario: Gate fix loop without a config
 
-- **WHEN** `quality_gate.py --fix` runs and no `skill_config.json` exists
-- **THEN** `claude -p` is invoked with no `--model` flag, exactly as before this change
+- **WHEN** `quality_gate.py` runs and no `skill_config.json` exists
+- **THEN** the gate runs and reports normally; it has no fix loop and reads no model config
 
 ### Requirement: Research and sourcing may run on a Haiku-tier model
 

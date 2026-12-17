@@ -70,7 +70,7 @@ WEB_TOOLS = ["WebSearch", "WebFetch"]
 # group flag -> the skill_config.json roles it sets
 ROLE_GROUPS = {
     "planner": ["planner"],
-    "coder": ["part_author", "fix_loop"],
+    "coder": ["part_author"],
     "validator": ["auditor", "oracle"],
     "research": ["sourcing", "research"],
 }

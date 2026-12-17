@@ -13,7 +13,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     run_model_shim.py        # runpy shim that auto-exports `result` to STL
     mesh_gate.py             # CADGenBench-equivalent STEP mesh gate (topology-stitched, closed manifold)
     cq_verify.py             # Construction-time assertions (verify_boolean, verify_feature_bounds, check_workplane, verify_stage, verify_backed, check_fillet/chamfer/ligament, check_cut_depth, check_hole_on_face)
-    quality_gate.py          # DFM + geometry/overhang aggregation, claude -p fixes (model from skill_config.json's models.fix_loop)
+    quality_gate.py          # DFM + geometry/overhang aggregation; report-only
     plan.py                  # BUILD_PLAN.json: `validate` (schema + inventory cross-check),
                              # `summary` (Phase 2 checkpoint Markdown tables), `import-params`
                              # (reconcile a part script's PARAMETERS block back into the plan)
@@ -59,6 +59,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     placement.py             # Assembly-pose placement helper (cq + trimesh)
     mate_chain.py            # Derived pose along a `joints` mate chain from root_part
     units.py                 # Part->unions / keep-out-zone expansion (resolve_unions / resolve_keep_out)
+    milestones.py             # MILESTONES table (step order + prerequisites); leaf module shared by pipeline.py and log.py
     pipeline.py               # Pipeline state machine: derive build state from journal + artifacts, status / can / advance, routes design/plan/edit
     freshness.py              # Provenance stamp: hash a part script, compare/write the export manifest
     write_assembly.py        # Assembly writer: assembled-pose per-union + keep-out-zone STLs + manifest (the checks' input); assemble() poses unions
@@ -91,7 +92,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     build_plan_schema.json   # JSON Schema draft-7 for BUILD_PLAN.json
     printer_profile_schema.json  # JSON Schema draft-7 for profile.json
     profile.default.json # Default profile.json seeded into a fresh directory
-    skill_config.default.json # Default skill_config.json (models.planner/part_author/fix_loop) seeded into a fresh directory
+    skill_config.default.json # Default skill_config.json (models per LLM role) seeded into a fresh directory
 
     blocks/
       __init__.py            # Re-exports all blocks

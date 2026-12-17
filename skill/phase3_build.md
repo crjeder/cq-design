@@ -401,7 +401,7 @@ uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/quality_gate.py" \
 
 The gate prints its report to stdout only; the redirect is what writes the file. Exit 1
 means `passed: false`, not a crash: the report is still written. Read
-`build/<union_id>.quality_gate.json`. The gate is report-only (never pass `--fix`). Route each
+`build/<union_id>.quality_gate.json`. The gate only reports. Route each
 finding by its own `action` field, not by its `type`:
 
 - **`fix`** -> resume the part's builder with `fix: <type>: <message> (hint: <hint>)`,
