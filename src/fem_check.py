@@ -215,7 +215,7 @@ def _resolve_patch(
     }
     summary.update(
         {
-            "node_count": int(len(np.unique(tris))),
+            "node_count": len(np.unique(tris)),
             "area_mm2": round(area, 3),
             "centroid_mm": [round(float(x), 3) for x in centroid],
         }
@@ -230,7 +230,7 @@ def _node_weights(tris: np.ndarray, areas: np.ndarray, n_nodes: int) -> np.ndarr
     return w / w.sum()
 
 
-def _resolve_boundary_conditions(part: dict) -> tuple[dict | None, str | None]:
+def _resolve_boundary_conditions(part: dict) -> tuple[dict | None, str | None]:  # noqa: PLR0911
     """Resolve the part's `load` into applied/grounded interface footprints.
 
     Returns (bc_dict, None) on success, or (None, skip_reason). `bc_dict` has
@@ -610,7 +610,7 @@ def _solve_hull(
 MAX_SEARCH_SOLVES = 8
 
 
-def search_required_thickness(
+def search_required_thickness(  # noqa: PLR0911
     solve_fn: Any, line_width_mm: float, wall_min_mm: float, safety_factor: float
 ) -> dict:
     """Smallest whole number of wall loops (thickness = loops * line_width_mm) at which the
@@ -716,7 +716,7 @@ def search_required_thickness(
     return block("thicken", ok, converged=ok["loops"] - fail["loops"] == 1)
 
 
-def run_fem_check(
+def run_fem_check(  # noqa: PLR0911
     step_path: str,
     plan: dict,
     part_id: str,

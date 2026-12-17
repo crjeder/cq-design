@@ -17,7 +17,7 @@ import argparse
 import json
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import init_permissions
@@ -42,6 +42,7 @@ BUNDLE_MODULES = (
     "interface_area.py",
     "plan_params.py",
     "log.py",
+    "milestones.py",
     "export_design_stl.py",
     "render_labeled.py",
     "render_preview.py",
@@ -80,7 +81,7 @@ def _write_stamp(root: Path) -> None:
     stamp = {
         "commit": info.get("commit"),
         "dirty": info.get("dirty"),
-        "bundled_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "bundled_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "modules": list(BUNDLE_MODULES),
     }
     (root / STAMP).write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")

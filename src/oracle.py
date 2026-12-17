@@ -231,7 +231,7 @@ def _extent_errors(s: dict, extents: list[float], consts: dict[str, float]) -> l
     return errors
 
 
-def _check_one(
+def _check_one(  # noqa: C901, PLR0911
     s: dict, b: dict, part: dict, itfs: list[dict], consts: dict[str, float]
 ) -> list[str]:
     kind, tol = s["kind"], _tol(s, consts)

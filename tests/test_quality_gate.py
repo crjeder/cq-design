@@ -583,7 +583,7 @@ def test_hinge_guard_flags_pin_hinge_joint_member(tmp_path):
 
 
 def test_bridge_only_part_emits_no_overhang_warning(tmp_path):
-    from test_print_orientation import _bridge_slab  # type: ignore[attr-defined]  # noqa: PLC0415
+    from test_print_orientation import _bridge_slab  # type: ignore[attr-defined]
 
     stl = tmp_path / "bridge.stl"
     _bridge_slab(6.0).export(str(stl))

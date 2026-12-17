@@ -44,6 +44,8 @@ dev = [
     "mypy>=1.0",
     "basedpyright>=1.0",
     "types-jsonschema",
+    "vulture>=2.16",
+    "pylint>=4.2.0",
 ]
 # Optional: src/fem_check.py's tet mesher and linear-static solver. Not in the default
 # `dependencies` -- the advisor degrades to a stated skip without it (see the
@@ -77,8 +79,43 @@ select = [
     "B",   # flake8-bugbear
     "C4",  # flake8-comprehensions
     "SIM", # flake8-simplify
+    "C90", # mccabe complexity
+    "PLR0911", "PLR0912", "PLR0913", "PLR0915",  # pylint size limits
+    "RET", # flake8-return
+    "PERF", # perflint
+    "RUF", # ruff-specific
+    "TID", # tidy-imports (banned blocks submodules)
 ]
-ignore = []
+# RUF043/RUF059 are noise here (pytest match strings, unpacked tuples from CadQuery)
+ignore = ["RUF043", "RUF059", "PERF401"]
+
+# Ceilings for new code. Existing offenders carry a `# noqa` baseline; shrink, don't add.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"blocks.connectors".msg = "Import from `blocks`, not its submodules."
+"blocks.fasteners".msg = "Import from `blocks`, not its submodules."
+"blocks.gridfinity".msg = "Import from `blocks`, not its submodules."
+"blocks.hardware".msg = "Import from `blocks`, not its submodules."
+"blocks.imported".msg = "Import from `blocks`, not its submodules."
+"blocks.joints".msg = "Import from `blocks`, not its submodules."
+"blocks.part".msg = "Import from `blocks`, not its submodules."
+"blocks.primitives".msg = "Import from `blocks`, not its submodules."
+"blocks.supports".msg = "Import from `blocks`, not its submodules."
+"blocks.validate".msg = "Import from `blocks`, not its submodules."
+"blocks.print_frame".msg = "Import from `blocks`, not its submodules."
+
+# blocks internals and tests exercise submodules directly
+[tool.ruff.lint.per-file-ignores]
+"src/blocks/**" = ["TID251"]
+"tests/**" = ["TID251"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.pylint]
+max-args = 10
+max-branches = 15
+max-statements = 60
+max-returns = 6
 
 # Gradual adoption: this codebase predates type checking, so strict mode floods
 # ~160 errors and makes the lint gate unusable. Start lenient (do NOT require
@@ -134,3 +171,22 @@ reportMissingTypeStubs = false
 reportUnknownMemberType = false
 reportUnknownArgumentType = false
 reportUnknownVariableType = false
+
+# Dead-code baseline: vulture_whitelist.txt lists today's known-dynamic or unused names.
+# New unused code fails `uv run vulture`; regenerate the whitelist only after review.
+[tool.vulture]
+paths = ["src", "vulture_whitelist.txt"]
+min_confidence = 60
+
+# Duplicate-code gate only (`uv run pylint src`); ruff covers everything else.
+[tool.pylint.main]
+disable = ["all"]
+enable = ["duplicate-code"]
+score = false
+
+[tool.pylint.similarities]
+min-similarity-lines = 12  # baseline: log.py vs session_cost.py transcript loop (11 lines)
+ignore-imports = true
+ignore-signatures = true
+ignore-docstrings = true
+ignore-comments = true

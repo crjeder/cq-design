@@ -118,7 +118,7 @@ class Corner:
     0`) between two straight walls, or a fillet's own arc (`arc_length_mm > 0`,
     traversed at the corner's own constant sustainable speed)."""
 
-    __slots__ = ("r_eff_mm", "arc_length_mm", "location_xyz_mm", "kind")
+    __slots__ = ("arc_length_mm", "kind", "location_xyz_mm", "r_eff_mm")
 
     def __init__(self, r_eff_mm: float, arc_length_mm: float, location_xyz_mm: list, kind: str):
         self.r_eff_mm = r_eff_mm
@@ -240,7 +240,7 @@ def _outer_wires_at(workplane: Any, z: float) -> list[Any]:
     return wires
 
 
-def _wire_corners_and_walls(
+def _wire_corners_and_walls(  # noqa: C901, PLR0911, PLR0912
     wire: Any, junction_deviation_mm: float
 ) -> tuple[list[Corner], list[float]] | None:
     """Walk one outer wire's edges into a corner list and the wall length following

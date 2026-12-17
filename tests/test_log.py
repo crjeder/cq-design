@@ -584,7 +584,7 @@ def test_add_appends_entry_with_generated_ts(tmp_path):
     assert new_entry["text"] == "make the lid 2mm taller"
     assert new_entry["level"] == "parameter"
     assert new_entry["targets"] == ["lid"]
-    assert "ts" in new_entry and new_entry["ts"]
+    assert new_entry.get("ts")
 
 
 def test_add_repeated_target_produces_array(tmp_path):

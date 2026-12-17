@@ -272,7 +272,7 @@ def canonical_matrix(center: tuple, extents: tuple) -> list[list[float]]:
     odd = sum(order[i] > order[j] for i in range(3) for j in range(i + 1, 3)) % 2
     if odd:
         rot[2] = [-v for v in rot[2]]
-    rows = [r + [-sum(r[j] * center[j] for j in range(3))] for r in rot]
+    rows = [[*r, -sum(r[j] * center[j] for j in range(3))] for r in rot]
     return [*rows, [0.0, 0.0, 0.0, 1.0]]
 
 
@@ -429,7 +429,7 @@ def _role_model_arg(text: str) -> tuple[str, str]:
     return role, model
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

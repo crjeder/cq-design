@@ -33,6 +33,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     install_check.py         # Reports whether the plugin and the standalone skill are both installed (read-only)
     print_orientation.py     # Computes bed-relative print orientation by minimizing support/overhang cost.
     fin_placement.py        # Suggests breakaway-fin placements for a print-pose STL's overhangs (advisory JSON)
+    gen_symbols.py          # Writes SYMBOLS.md (public function/class index of src/); `--check` for staleness
     print_finishing.py       # Print-pose helpers: orientation scoring on the finished solid, pose-stability guard
                               # `--speed-model` (toolpath_speed.py) adds a min_print_time mode.
     fem_check.py              # FEM stress advisor (optional `fem` dep group): solves a declared load case,

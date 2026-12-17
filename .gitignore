@@ -1,5 +1,7 @@
 
 .claude/*
+!.claude/settings.json
+!.claude/hooks/
 .playwright/
 .playwright-mcp/
 .venv/

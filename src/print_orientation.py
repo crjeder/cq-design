@@ -554,7 +554,7 @@ def _search_support(
     return sorted(scored, key=lambda c: c["idx"])
 
 
-def optimize_orientation(
+def optimize_orientation(  # noqa: PLR0913, PLR0915
     mesh: trimesh.Trimesh,
     overhang_deg: float,
     load_dir: list[float] | None = None,
@@ -615,7 +615,7 @@ def optimize_orientation(
     # per candidate instead of re-integrating the mesh. (Do not set trimesh's center_mass
     # override here: it changes the data hash and wipes the warmed caches.)
     base = mesh.copy()
-    base.face_adjacency, base.face_adjacency_edges, base.edges_sorted, base.face_normals  # noqa: B018
+    base.face_adjacency, base.face_adjacency_edges, base.edges_sorted, base.face_normals  # noqa: B018  # pyright: ignore[reportUnusedExpression]
     com0 = np.append(base.center_mass, 1.0)
     base_areas = np.asarray(base.area_faces)  # rotation-invariant: shared by every pose
     base_centroids = np.asarray(base.triangles_center)  # per-pose z is one dot product

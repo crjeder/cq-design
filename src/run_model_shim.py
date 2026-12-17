@@ -52,7 +52,7 @@ def main() -> None:
         else {stem: result}
     )
     # BRepCheck every body; the wrapper turns non-empty lists into invalid_brep errors.
-    from blocks.imported import brep_statuses
+    from blocks.imported import brep_statuses  # noqa: TID251
     from mesh_gate import mesh_gate_error
 
     checks = {}
