@@ -32,7 +32,8 @@ Repository layout, one line per file. Full per-script contract detail lives in
     skill_version.py         # Reports the installed commit (.version.json / symlink target / checkout) and diffs it against a repo
     install_check.py         # Reports whether the plugin and the standalone skill are both installed (read-only)
     print_orientation.py     # Computes bed-relative print orientation by minimizing support/overhang cost.
-    fin_placement.py        # Suggests breakaway-fin placements for a print-pose STL's overhangs (advisory JSON)
+    fin_placement.py        # suggest_fins(): breakaway-fin placements for a print-pose mesh's overhangs (advisory; library only)
+    gen_symbols.py          # Writes SYMBOLS.md (public function/class index of src/); `--check` for staleness
     print_finishing.py       # Print-pose helpers: orientation scoring on the finished solid, pose-stability guard
                               # `--speed-model` (toolpath_speed.py) adds a min_print_time mode.
     fem_check.py              # FEM stress advisor (optional `fem` dep group): solves a declared load case,
@@ -67,6 +68,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     deliverables.py          # User-facing files, all in print pose: named 3MF, per-union/plate STL, STEP/OBJ/IGES/SCAD (called by build.py)
     estampo_export.py        # estampo.toml writer for `--formats estampo` (pure text; called by deliverables.py)
     build_template.py        # build.py template copied to build/; writes the preferred (or --formats) model files to out/
+    claude_envelope.py       # `claude -p` JSON envelope check: output_token_error -> {field, value} when the run hit the output-token cap
     log.py                   # Build-time logs: `attempt` (per-attempt log -> build/attempts.jsonl;
                              # fold_attempts, --hook PostToolUse entry point), `journal` (milestone
                              # log -> build/journal.md, see skill/resume.md), `request` (BUILD_PLAN.json's
@@ -84,9 +86,9 @@ Repository layout, one line per file. Full per-script contract detail lives in
     zbuffer.py               # numpy z-buffer rasterizer + orthographic camera (no OpenGL)
     render_preview.py        # Subprocess entry point for preview.py
     section_select.py        # Picks axis-aligned section planes through bore/boss axes (render_preview --auto-sections; standalone CLI)
-    export_design_stl.py     # Runs a part script, writes <id>_design.stl (designed pose) + .features.json (per verify_boolean/verify_stage label: operation, bbox, centroid, instances)
-    render_labeled.py        # Five-view name-labeled reference PNG from design STL + features (colour labels, leader lines, legend); build.py writes preview/<id>_preview_labeled.png
-    feature_frame.py         # Derives a named feature's bbox, axis-snapped normal and depth from the built solid (render_preview --feature; standalone CLI)
+    export_design_stl.py     # Runs a part script; returns the designed-pose mesh + per-stage feature records in memory (no files, no CLI)
+    render_labeled.py        # Five-view name-labeled reference PNG from the in-memory mesh + features (colour labels, leader lines, legend); build.py writes preview/<id>_preview_labeled.png
+    feature_frame.py         # Derives a named feature's bbox, axis-snapped normal and depth from the built solid (render_preview --feature; library only)
     mesh_io.py               # Trimesh loader + watertightness validation; lateral_area() feeds toolpath_speed.py;
                              # fold_metrics() finds fin/knife-edge folds for quality_gate's sliver_fin
     build_plan_schema.json   # JSON Schema draft-7 for BUILD_PLAN.json

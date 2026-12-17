@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-import import_external_corpus as iec  # noqa: E402  # pyright: ignore[reportMissingImports]
+import import_external_corpus as iec  # pyright: ignore[reportMissingImports]
 
 FIXTURE = Path(__file__).parent / "fixtures" / "external_corpus_sample.jsonl"
 

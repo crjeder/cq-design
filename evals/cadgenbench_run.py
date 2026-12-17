@@ -47,6 +47,7 @@ EVALS_DIR = Path(__file__).parent
 REPO_ROOT = EVALS_DIR.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 import pipeline  # noqa: E402
+from claude_envelope import describe, output_token_error  # noqa: E402
 
 DATA_REPO = "HuggingAI4Engineering/cadgenbench-data"
 HF = "https://huggingface.co"
@@ -206,6 +207,12 @@ def run_fixture(
     profile = json.loads((REPO_ROOT / "src" / "profile.default.json").read_text(encoding="utf-8"))
     profile["design_intent"] = "cad"
     (work_dir / "profile.json").write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
+    # User-level hooks (e.g. `rtk hook claude`) rewrite `uv` to `rtk uv`, which
+    # matches no allowed pattern and gets denied unattended.
+    (work_dir / ".claude").mkdir(exist_ok=True)
+    (work_dir / ".claude" / "settings.json").write_text(
+        json.dumps({"disableAllHooks": True}) + "\n", encoding="utf-8"
+    )
     cmd = [
         "claude",
         "-p",
@@ -230,6 +237,9 @@ def run_fixture(
         )
     except subprocess.TimeoutExpired:
         print(f"  {fixture_dir.name}: timed out after {timeout_s}s", file=sys.stderr)
+        (work_dir / "timed_out.json").write_text(
+            json.dumps({"timeout_s": timeout_s}) + "\n", encoding="utf-8"
+        )
         return False
     try:
         env = json.loads(proc.stdout)
@@ -243,6 +253,10 @@ def run_fixture(
             return True
     keys = ("session_id", "num_turns", "duration_ms", "total_cost_usd", "usage", "modelUsage")
     cost = {k: env.get(k) for k in keys}
+    hit = output_token_error(env)
+    if hit:
+        print(f"  {describe(fixture_dir.name, hit)}", file=sys.stderr)
+        cost["output_token_limit"] = hit
     (work_dir / "cost.json").write_text(json.dumps(cost, indent=2) + "\n", encoding="utf-8")
     return False
 
@@ -264,7 +278,7 @@ def canonical_matrix(center: tuple, extents: tuple) -> list[list[float]]:
     odd = sum(order[i] > order[j] for i in range(3) for j in range(i + 1, 3)) % 2
     if odd:
         rot[2] = [-v for v in rot[2]]
-    rows = [r + [-sum(r[j] * center[j] for j in range(3))] for r in rot]
+    rows = [[*r, -sum(r[j] * center[j] for j in range(3))] for r in rot]
     return [*rows, [0.0, 0.0, 0.0, 1.0]]
 
 
@@ -421,7 +435,7 @@ def _role_model_arg(text: str) -> tuple[str, str]:
     return role, model
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

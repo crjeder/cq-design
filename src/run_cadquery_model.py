@@ -95,7 +95,7 @@ _OCC_HINT_DEFAULT = (
 
 # Runtime cq_verify helper failures surface as a RuntimeError whose message carries a
 # "[cq-verify:<kind>:<label>] <detail>" marker. Classify those into typed errors instead
-# of the generic occ_exception fallback so the fix loop knows the exact feature.
+# of the generic occ_exception fallback so the part loop knows the exact feature.
 _VERIFY_MARKER_RE = re.compile(r"\[cq-verify:(?P<kind>\w+):(?P<label>[^\]]*)\]\s*(?P<detail>.*)")
 
 _VERIFY_HINTS = {
@@ -304,7 +304,7 @@ def _compute_geometry(
         },
         "volume_cm3": vol,
         "weight_g": weight,
-        "face_count": int(len(tm.faces)),
+        "face_count": len(tm.faces),
     }
 
     # Non-manifold edge detection
@@ -588,7 +588,7 @@ def _new_files_by_ext(search_dir: str, after_mtime: float, exts: tuple) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def _render_preview(
+def _render_preview(  # noqa: PLR0913
     script_path: str,
     skill_root: str,
     views: str,
@@ -750,13 +750,23 @@ def _run_geometry_checks(union_stls: list[str], args, result: dict) -> bool:
     return bool(args.strict and not result["watertight"])
 
 
-def _brep_errors(run_dir: str) -> list[dict]:
-    """One invalid_brep error per body the shim's BRepCheck flagged (none without a sidecar)."""
-    path = os.path.join(run_dir, "brep_check.json")
-    if not os.path.isfile(path):
+_SHIM_LINE_RE = re.compile(r"\n@@cq-shim@@ (\{.*\})(?=\n|$)")
+
+
+def _split_shim_records(stdout: str) -> tuple[str, dict]:
+    """Pull the shim's `@@cq-shim@@` result lines out of its stdout.
+
+    Returns `(stdout without those lines, merged {timing, checks, brep, deliver})`."""
+    records: dict = {}
+    for m in _SHIM_LINE_RE.finditer(stdout):
+        records.update(json.loads(m.group(1)))
+    return _SHIM_LINE_RE.sub("", stdout), records
+
+
+def _brep_errors(checks: dict | None) -> list[dict]:
+    """One invalid_brep error per body the shim's BRepCheck flagged (none without a record)."""
+    if not checks:
         return []
-    with open(path, encoding="utf-8") as f:
-        checks = json.load(f)
     multi = len(checks) > 1
     errors = []
     for uid, statuses in checks.items():
@@ -788,13 +798,8 @@ def _brep_errors(run_dir: str) -> list[dict]:
     return errors
 
 
-def _check_errors(run_dir: str) -> list[dict]:
-    """One non-blocking check_failed entry per failed CHECKS item (none without a sidecar)."""
-    path = os.path.join(run_dir, "checks_result.json")
-    if not os.path.isfile(path):
-        return []
-    with open(path, encoding="utf-8") as f:
-        failed = json.load(f)
+def _check_errors(failed: list[dict] | None) -> list[dict]:
+    """One non-blocking check_failed entry per failed CHECKS item (none without a record)."""
     return [
         {
             "type": "check_failed",
@@ -802,7 +807,7 @@ def _check_errors(run_dir: str) -> list[dict]:
             "hint": "fix the model so the check passes; never loosen, remove or rename the "
             "bound to clear this warning",
         }
-        for c in failed
+        for c in failed or []
     ]
 
 
@@ -842,7 +847,7 @@ _EXPORT_SNIPPET = (
 
 
 def _handle_deliver(
-    args, script_path: str, result: dict, env: dict, manifest_path: str | None = None
+    args, script_path: str, result: dict, env: dict, manifest: dict | None = None
 ) -> None:
     """Populate stl/stls/threemf paths in `result` from the delivered files.
 
@@ -851,9 +856,7 @@ def _handle_deliver(
     re-imports the script in the build pose. Raises `subprocess.TimeoutExpired`.
     """
     try:
-        if manifest_path and os.path.isfile(manifest_path):
-            with open(manifest_path, encoding="utf-8") as f:
-                manifest = json.load(f)
+        if manifest:
             if "error" in manifest:
                 raise RuntimeError(manifest["error"])
             delivered = manifest["paths"]
@@ -1071,7 +1074,7 @@ def _record_history(script: str, result: dict) -> None:
     record_run(path, ok, attempt=attempt)
 
 
-def main():
+def main():  # noqa: C901, PLR0912, PLR0915
     _TIMING["started"] = time.perf_counter()
     args = _build_arg_parser().parse_args()
 
@@ -1120,10 +1123,7 @@ def main():
 
         # A rotated run holds the posed frame but --deliver exports the build pose, so
         # only an unrotated run can have the shim deliver from its own load.
-        deliver_manifest = None
         if args.deliver and not args.print_rotate:
-            deliver_manifest = os.path.join(run_dir, "deliver_manifest.json")
-            env["CQ_DELIVER_MANIFEST"] = deliver_manifest
             env["CQ_DELIVER_FORMATS"] = ",".join(
                 f.strip() for f in args.formats.split(",") if f.strip()
             )
@@ -1149,12 +1149,9 @@ def main():
             _emit(args, result)
             sys.exit(2)
 
-        try:
-            with open(os.path.join(run_dir, "shim_timing.json"), encoding="utf-8") as f:
-                _TIMING.update(json.load(f))
-        except (OSError, ValueError):
-            pass
-        result["stdout"] = proc.stdout
+        shim_stdout, shim_rec = _split_shim_records(proc.stdout)
+        _TIMING.update(shim_rec.get("timing", {}))
+        result["stdout"] = shim_stdout
         result["stderr"] = proc.stderr
         result["returncode"] = proc.returncode
         result["success"] = proc.returncode == 0
@@ -1208,14 +1205,14 @@ def main():
                 sys.exit(1)
 
         # Invalid BRep is blocking regardless of --strict: the shim skipped delivery.
-        brep_errors = _brep_errors(run_dir)
+        brep_errors = _brep_errors(shim_rec.get("brep"))
         if brep_errors:
             result["errors"].extend(brep_errors)
             result["success"] = False
             _emit(args, result)
             sys.exit(1)
 
-        result["errors"].extend(_check_errors(run_dir))
+        result["errors"].extend(_check_errors(shim_rec.get("checks")))
 
         try:
             # Preview rendering via render_preview.py subprocess (CQ-native, no OpenGL)
@@ -1229,7 +1226,7 @@ def main():
 
             # --deliver: run modular exporter and expose output paths
             if args.deliver and stls_in_temp:
-                _handle_deliver(args, script_path, result, env, deliver_manifest)
+                _handle_deliver(args, script_path, result, env, shim_rec.get("deliver"))
         except subprocess.TimeoutExpired as e:
             _append_stderr(result, f"Timeout after {args.timeout}s: {e}")
             result["success"] = False

@@ -335,7 +335,7 @@ class Part:
         )
         raise err
 
-    def place(
+    def place(  # noqa: C901, PLR0912, PLR0915
         self, handle: Handle, at=None, rotate=(0, 0, 0), op: str = "union", into=None, member=None
     ):
         if handle.id in self.suppressed:

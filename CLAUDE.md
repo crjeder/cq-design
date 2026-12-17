@@ -72,6 +72,13 @@ run real CadQuery scripts (a few seconds each).
   cover only judgment (interpreting intent, choosing a design, reading previews). A
   prompt rule that a script could enforce belongs in the script.
 
+- **CLI only at a boundary**: a `src/` script gets an argparse CLI only when a prompt,
+  agent or hook invokes it, or when it must run in its own process (timeout, OCC-crash
+  isolation: `run_cadquery_model`, `run_model_shim`, `render_preview`, `step_worker`).
+  Code that calls other code imports the function and passes data in memory: no `main()`,
+  no `timed_cli` block, and no file written only for the next function to read back (the
+  whole-model checks and `export_design_stl` -> `render_labeled` follow this).
+
 - **Three poses**: *build pose* is the frame a part script is authored in; every
   direction from the user, the plan or a CLI flag (`load.dir`, `--load`, `--show-face`,
   "top"/"front") is in build pose. *Assembly pose* is build pose plus `placement`
@@ -102,6 +109,23 @@ run real CadQuery scripts (a few seconds each).
   `init_permissions.py`), not by the pipeline. It is a cumulative billed-cost record
   keyed by session id, safe to delete, and must not be bundled into `lib/` or a
   deliverable. The eval scorecard reads it as a cost source; nothing else depends on it.
+
+## Code Quality Gates
+
+Run before finishing a change (a `PostToolUse` hook in `.claude/settings.json` runs the
+ruff pair on each edited `.py` file):
+
+```bash
+uv run ruff check src tests evals && uv run ruff format --check src tests evals
+uv run vulture            # dead code; baseline in vulture_whitelist.txt
+uv run pylint src         # duplicate code (12+ similar lines)
+uv run python src/gen_symbols.py   # refresh SYMBOLS.md after adding/renaming public symbols
+```
+
+- Ruff enforces ceilings (complexity 15, 15 branches, 60 statements, 10 args, 6 returns)
+  and bans `blocks.<submodule>` imports outside `src/blocks` and `tests` (TID251).
+  Existing offenders carry a `# noqa` baseline: do not add new ones, shrink them.
+- Before writing a helper, check [SYMBOLS.md](SYMBOLS.md).
 
 ## File Layout
 

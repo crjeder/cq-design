@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-import cadgenbench_proxy  # type: ignore[import-not-found]  # noqa: E402  # pyright: ignore[reportMissingImports]
+import cadgenbench_proxy  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
 
 
 def _row(sid, rev, scores, agg=0.5, status="completed"):

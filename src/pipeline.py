@@ -81,7 +81,7 @@ def _read_journal(root: Path) -> list[tuple[str, str]]:
     return lines
 
 
-def _evaluate(root: Path) -> dict:
+def _evaluate(root: Path) -> dict:  # noqa: C901, PLR0912
     """Classify every journal line valid/void/stale. Core of the state machine."""
     lines = _read_journal(root)
     ids = _plan_part_ids(root)
@@ -184,7 +184,7 @@ def _sourcing(ev: dict) -> str:
     return "skipped" if key == "phase0/sourcing_skipped" else f"rung_{ev['rung']}"
 
 
-def _check(ev: dict, key: str, route: str) -> list[dict]:
+def _check(ev: dict, key: str, route: str) -> list[dict]:  # noqa: PLR0911
     """Errors blocking `key` now; empty list means allowed."""
     base, pid = _split(key)
     spec = MILESTONES.get(base)

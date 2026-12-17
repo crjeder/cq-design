@@ -18,11 +18,10 @@ rated Medium or better) and [related_candidates.md](related_candidates.md) (new 
 
 | Project | What it is | Rating | Ideas worth adapting / status |
 |---------|-----------|--------|-------------------------------|
-| https://github.com/pfrankov/slicer-copilot | slicing parameter tuner | | |
-| [ashishexee/chamfer-ai](https://github.com/ashishexee/chamfer-ai) | |
-| [XiLaoTr/third-wheel](https://github.com/XiLaoTr/third-wheel) | | |
-| [wilsonchenghy/prometheus-cad-harness](https://github.com/wilsonchenghy/prometheus-cad-harness) | | |
-| [theosib/print3d-fonts](https://github.com/theosib/print3d-fonts) | | | |
+| [ashishexee/chamfer-ai](https://github.com/ashishexee/chamfer-ai) | Web app (0 stars, no licence file) that turns a part description into CadQuery, runs it in a locked-down Docker sandbox, inspects the B-rep (validity, volume, bbox, counts), renders multi-angle previews, and repairs failures from a classified error plus hint; parametric sliders, STEP / STL / GLB export, versioned iterations | Low-Medium | Read the README: the same generate / run / inspect / render / repair loop this pipeline already has (`run_cadquery_model.py` typed errors, previews). Only extras: asking clarifying questions when a prompt lacks dimensions (covered by Phase 1) and exposing parameters as live sliders; no code worth adopting |
+| [wilsonchenghy/prometheus-cad-harness](https://github.com/wilsonchenghy/prometheus-cad-harness) | Claude Code harness (5 stars, Apache-2.0, Python) where the agent writes a build123d program and the harness checks it: collisions / floating parts, joint motion range, motor torque, FEA, bolt reach, printability / machinability; browser viewer where the user draws feedback on the model; exports drawings, BOM, STEP, MuJoCo | Medium | Read the README: closest match to this pipeline's shape. Transferable ideas: parts declare joints, loads and bolts in the program so checks run from declarations (cf. `interfaces` in the plan), a bolt-reach check, and draw-on-model feedback at the checkpoint. Motion, FEA and robotics catalogue are out of scope; build123d, not CadQuery |
+| [theosib/print3d-fonts](https://github.com/theosib/print3d-fonts) | 16 font families (144 TTFs, 9 variants each, 9 stars) tuned for FDM: stroke and counter widths reach the 0.4 mm nozzle limit, every glyph verified as a valid FreeCAD solid and sliced in OrcaSlicer at 3.5-10 mm cap height; Outline and Background variants for multi-colour plaques | Low-Medium | Read the README: a drop-in font set for embossed / engraved labels via CadQuery `text(fontPath=...)`; the minimum cap height per nozzle is a usable text-feature printability rule. Licence is `Other`: check before bundling. Not a pipeline change, only a label-text recommendation |
+| https://github.com/pfrankov/slicer-copilot | Node CLI (OpenAI-compatible LLM) that reads a Bambu Studio `.3mf` and tunes process settings for a goal (strength / speed / visual quality) with an explanation per change; never touches geometry; `--dry-run`, non-interactive mode | None | Read the README: slicer-setting tuning on finished projects, past this skill's delivery boundary; `sync_profile.py` covers the Orca presets |
 | https://github.com/mateustoin/3DReport | Local-first open-source quoting / order tracker for 3D-print sellers: drop a G-code, get real cost, send a quote by WhatsApp or PDF; 1 star | None | Read the repo description: print-shop business tooling, past this skill's delivery boundary; nothing for part design |
 | https://github.com/youttiao/agent-3d-lab | Chinese-language knowledge base + workflow + case library for coding agents doing 3D (STEP, URDF, MuJoCo); worked example reverse-engineers a Robotiq gripper finger; 0 stars | Low-Medium | Read the README: mostly notes on another text-to-CAD toolchain. Only data point worth a look is its docs/08 census of 2307 AI-generated 3D assets (slicable rate, licence traps, mesh -> CAD comparison), relevant to the mesh-input route; no code to adopt |
 | https://github.com/anthonydaros/fatia-mcp | GPL-2.0 fork of a TypeScript MCP server preparing STL / 3MF for Bambu Studio: analyze model and settings, slice locally, compare configs or printers, calibration projects, optional Blender mesh edits; GUI-only printing, no printer connection | Low | Read the README: slicer-side preparation of finished meshes, which `build.py` / `sync_profile.py` already cover from the Orca presets; GPL rules out copying code. The printer-comparison idea (same part sliced for several printers) is the only part with a design-time angle |
@@ -481,17 +480,17 @@ rated Medium or better) and [related_candidates.md](related_candidates.md) (new 
 ## Commercial offerings
 | Product | What it is | Rating | Ideas worth adapting / status |
 |---------|-----------|--------|-------------------------------|
-| Tripo AI | Fast AI 3D model generation for concept work | | |
-| 3D AI Studio | Best free AI 3D model generator to start with | | |
-| Meshy | The AI 3D model editor that wins on textures | | |
-| Sloyd | Parametric 3D model creator for game-ready assets | | |
-| 3D Model Maker | Creates 3D model files from a single photo | | |
-| Rodin | AI 3D model generator with the sharpest geometry | | |
-| Vizcom | Turns hand sketches into 3D models in minutes | | |
-| Spline | Generates 3D scenes built for the web | | |
-| [Polycam](https://poly.cam) | Floor plan and room scanning to 3D | | |
-| [Kaedim](https://www.kaedim3d.com/) | AI 3D model generation with a human quality pass | | |
-| [Hi3D](https://www.hi3d.ai) | | | |
+| Tripo AI | Fast AI 3D model generation for concept work | None | Description only: closed mesh generator for concept art, no parametric source |
+| 3D AI Studio | Best free AI 3D model generator to start with | None | Description only: closed mesh generator, no parametric source |
+| Meshy | The AI 3D model editor that wins on textures | None | Description only: texture-focused mesh generation; nothing for printable parts |
+| Sloyd | Parametric 3D model creator for game-ready assets | Low | Description only: parametric generators with sliders is the same idea as `PARAMS`, but for game props, with no print or dimension-accuracy focus |
+| 3D Model Maker | Creates 3D model files from a single photo | None | Description only: photo -> mesh, no exact dimensions |
+| Rodin | AI 3D model generator with the sharpest geometry | Low | Description only: best-geometry mesh generator; a possible source for the mesh-input route, not for parametric parts |
+| Vizcom | Turns hand sketches into 3D models in minutes | None | Description only: industrial-design concept rendering, no CAD output for printing |
+| Spline | Generates 3D scenes built for the web | None | Description only: web 3D scenes, not manufacturing |
+| [Polycam](https://poly.cam) | Floor plan and room scanning to 3D | Low | Description only: scan source for the mesh-input route, no parametric output |
+| [Kaedim](https://www.kaedim3d.com/) | AI 3D model generation with a human quality pass | None | Description only: game-asset meshes, human-in-the-loop service; no parametric source |
+| [Hi3D](https://www.hi3d.ai) | Hosted AI 3D generator (name and URL only; no description was given) | None | Not inspected: presumably a mesh generator like the rows above |
 
 ## Details
 

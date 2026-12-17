@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from interface_area import interface_area  # noqa: E402
+from interface_area import interface_area
 
 CUBE = cq.Workplane("XY").box(20, 20, 20, centered=(True, True, False)).val()
 BASE_AREA = 3.141592653589793 * 3**2

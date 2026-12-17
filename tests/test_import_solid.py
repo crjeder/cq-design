@@ -147,7 +147,7 @@ _TETRA = [(0, 2, 1), (0, 1, 3), (1, 2, 3), (0, 3, 2)]
     "tris, match",
     [
         (_TETRA[:3], "not closed: 3 open"),
-        (_TETRA + [(0, 1, 4), (0, 4, 1)], "shared by 4"),
+        ([*_TETRA, (0, 1, 4), (0, 4, 1)], "shared by 4"),
         ([(0, 1, 2), (0, 1, 3), (1, 2, 3), (0, 3, 2)], "orientation"),
     ],
 )
@@ -192,15 +192,21 @@ def test_mesh_gate_rejects_endpoint_mismatch(monkeypatch):
     assert reason and "inconsistent with FirstVertex/LastVertex" in reason
 
 
-def test_mesh_sidecar_maps_to_invalid_mesh(tmp_path):
+def test_mesh_record_maps_to_invalid_mesh():
     from run_cadquery_model import _brep_errors
 
-    (tmp_path / "brep_check.json").write_text(
-        json.dumps({"a": ["Mesh: mesh not closed: 12 open edges"], "b": []})
-    )
-    errs = _brep_errors(str(tmp_path))
+    errs = _brep_errors({"a": ["Mesh: mesh not closed: 12 open edges"], "b": []})
     assert [(e["type"], e["union"]) for e in errs] == [("invalid_mesh", "a")]
     assert "12 open edges" in errs[0]["message"]
+
+
+def test_shim_marker_lines_are_parsed_and_stripped():
+    from run_cadquery_model import _split_shim_records
+
+    out = 'hi\n@@cq-shim@@ {"timing": {"cadquery_import_ms": 5}}\nno newline@@cq-shim@@ x'
+    out = out.replace("no newline@@cq-shim@@ x", "tail") + '\n@@cq-shim@@ {"brep": {"a": []}}\n'
+    clean, rec = _split_shim_records(out)
+    assert clean == "hi\ntail\n" and rec == {"timing": {"cadquery_import_ms": 5}, "brep": {"a": []}}
 
 
 def test_wrapper_attributes_invalid_union(tmp_path):

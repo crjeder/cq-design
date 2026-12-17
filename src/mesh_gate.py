@@ -25,7 +25,7 @@ class MeshGateError(RuntimeError):
     pass
 
 
-def _tessellate(shape, deflection: float) -> tuple[np.ndarray, np.ndarray]:
+def _tessellate(shape, deflection: float) -> tuple[np.ndarray, np.ndarray]:  # noqa: C901, PLR0912, PLR0915
     """Topology-stitched (vertices, triangles) of `shape` at `deflection` mm."""
     from OCP.BRep import BRep_Tool
     from OCP.BRepMesh import BRepMesh_IncrementalMesh

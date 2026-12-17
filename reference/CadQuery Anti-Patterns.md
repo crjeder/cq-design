@@ -67,6 +67,53 @@ result = cq.Workplane("XY").box(20,20,5).edges("|Z").fillet(1).edges(">Z").fille
 ```
 
 
+### Silent failures: valid solid, wrong geometry
+
+None of these raise. The wrapper reports success and the shape is still a valid
+solid, so check the numbers in the script (`cq_verify`) instead of trusting it.
+
+**A boolean that drops geometry.** A cut or join whose tool misses or only grazes the
+body returns a valid, unchanged (or wrongly shrunk) solid. Assert volume bounds around
+every cut and join; `verify_boolean` catches the no-op case, `verify_stage(vol_min=...)`
+the "too small" case.
+
+```python
+body = body.cut(slot)                                    # Wrong: slot placed off the body, nothing removed
+before = body
+body = verify_boolean(before, before.cut(slot), "cut", "slot")   # Right: raises on a no-op
+v = body.val().Volume(); assert v0 - slot_vol * 1.05 < v < v0 - slot_vol * 0.95, v
+```
+
+**Edges selected before an earlier operation belong to the old shape.** A stored
+`edges = body.edges("|Z").vals()` points into the pre-fillet/pre-cut solid. Re-select
+from the current solid after each topology change (or tag it, see "Index-selector
+fragility").
+
+```python
+edges = body.edges(">Z")                  # Wrong: captured, then...
+body = body.faces("<Z").hole(5)
+body = body.newObject(edges.vals()).fillet(1)   # ...applied to the old shape's edges
+body = body.faces("<Z").hole(5).edges(">Z").fillet(1)   # Right: select after the hole
+```
+
+**An unassigned result is lost.** Workplane methods return a new object; the original is
+unchanged.
+
+```python
+body.cut(slot)               # Wrong: result discarded, body unchanged
+body = body.cut(slot)        # Right
+```
+
+**A disjoint union gives several solids.** Parts that do not touch or overlap fuse into
+one compound of separate solids. The wrapper later reports `disconnected_body`; assert
+earlier, per stage:
+
+```python
+result = base.union(boss)                                  # boss floats 0.5 mm above base
+assert len(result.solids().vals()) == 1, "base and boss do not touch"   # Right: fail at the stage
+```
+
+
 ## Tier 2 -- Stateful-context footguns
 <!-- applies_to: always -->
 

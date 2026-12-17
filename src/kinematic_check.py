@@ -40,18 +40,12 @@ Usage:
     python3 kinematic_check.py --plan BUILD_PLAN.json --stl-dir dist
 """
 
-import argparse
 import os
 from collections.abc import Iterator
 from typing import Any
 
 from freshness import read_manifest, script_stem, stale_ids
 from units import (
-    add_parts_dir_argument,
-    add_plan_argument,
-    add_stl_dir_argument,
-    emit_issues,
-    load_plan,
     make_issue,
     stl_path,
 )
@@ -578,7 +572,7 @@ def run_kinematic_check(
     if not kinematics:
         return []
 
-    from blocks.validate import get_block
+    from blocks.validate import get_block  # noqa: TID251
     from units import iter_kinematics_entries, iter_unions
 
     issues: list[dict] = []
@@ -628,39 +622,3 @@ def run_kinematic_check(
         )
 
     return issues
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Kinematic range-of-motion validation")
-    add_plan_argument(parser)
-    add_stl_dir_argument(parser, "Directory holding exported <part_id>.stl files")
-    add_parts_dir_argument(parser)
-    parser.add_argument(
-        "--penetration-tol-mm3",
-        type=float,
-        default=0.1,
-        help="Intersection volume (mm^3) above which a pose counts as binding. Calibrated "
-        "on a real fold (0.1 mm^3 puts the detected stop within ~0.5 deg of true "
-        "tangency); raise it for curved mating faces whose tessellation overlaps more "
-        "at nominal contact.",
-    )
-    parser.add_argument(
-        "--inventory", default=_INVENTORY_PATH, help="Path to blocks/inventory.json"
-    )
-    args = parser.parse_args()
-
-    plan = load_plan(args.plan)
-    issues = run_kinematic_check(
-        plan,
-        args.stl_dir,
-        args.inventory,
-        args.penetration_tol_mm3,
-        parts_dir=args.parts_dir,
-    )
-    emit_issues(issues)
-
-
-if __name__ == "__main__":
-    from log import timed_cli
-
-    timed_cli("kinematic_check", main)
