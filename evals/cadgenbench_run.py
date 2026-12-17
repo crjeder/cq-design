@@ -207,6 +207,12 @@ def run_fixture(
     profile = json.loads((REPO_ROOT / "src" / "profile.default.json").read_text(encoding="utf-8"))
     profile["design_intent"] = "cad"
     (work_dir / "profile.json").write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
+    # User-level hooks (e.g. `rtk hook claude`) rewrite `uv` to `rtk uv`, which
+    # matches no allowed pattern and gets denied unattended.
+    (work_dir / ".claude").mkdir(exist_ok=True)
+    (work_dir / ".claude" / "settings.json").write_text(
+        json.dumps({"disableAllHooks": True}) + "\n", encoding="utf-8"
+    )
     cmd = [
         "claude",
         "-p",
