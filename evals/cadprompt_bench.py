@@ -122,8 +122,8 @@ def volume_iou(a: trimesh.Trimesh, b: trimesh.Trimesh) -> float:
 
 
 def score_pair(produced_stl: Path, golden_stl: Path) -> dict:
-    golden = normalize(trimesh.load(golden_stl, force="mesh"))
-    produced = align(normalize(trimesh.load(produced_stl, force="mesh")), golden)
+    golden = normalize(trimesh.load(golden_stl, force="mesh"))  # type: ignore[arg-type]
+    produced = align(normalize(trimesh.load(produced_stl, force="mesh")), golden)  # type: ignore[arg-type]
     return {"chamfer": chamfer(produced, golden), "iou": volume_iou(produced, golden)}
 
 
@@ -175,7 +175,7 @@ def render(rows: list[dict]) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--dataset", type=Path, required=True, help="Local CADPrompt/ folder")
     parser.add_argument("--out", type=Path, required=True, help="Run dir for delivered STLs")
     args = parser.parse_args()

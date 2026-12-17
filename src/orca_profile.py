@@ -127,7 +127,7 @@ def resolve(index: dict, kind: str, name: str) -> tuple[dict, list[Path]]:
     while current:
         if current in seen:
             raise OrcaError(
-                "inheritance_cycle", f"{kind} '{name}' inherits in a cycle: {seen + [current]}"
+                "inheritance_cycle", f"{kind} '{name}' inherits in a cycle: {[*seen, current]}"
             )
         if current not in index[kind]:
             if not seen:

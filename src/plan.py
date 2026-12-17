@@ -122,7 +122,7 @@ def validate_plan(
 
     # Cross-check block names against inventory
     try:
-        from blocks.validate import get_block_names
+        from blocks.validate import get_block_names  # noqa: TID251
 
         valid_blocks = get_block_names(inventory_path)
     except Exception as e:
@@ -181,7 +181,7 @@ def _check_acceptance(plan: dict[str, Any], plan_path: str, consts: dict[str, fl
 def _check_instances(plan: dict[str, Any], inventory_path: str) -> list[str]:
     """Check each `blocks_needed` instance's `id`, `params` and `edges` against its
     inventory entry, and that every interface or probe `instance` names a planned id."""
-    from blocks.validate import load_inventory
+    from blocks.validate import load_inventory  # noqa: TID251
 
     entries = {e["name"]: e for e in load_inventory(inventory_path)}
     errors = []
@@ -427,7 +427,7 @@ def _check_kinematics(plan: dict[str, Any], inventory_path: str) -> list[str]:
     if not kinematics:
         return []
 
-    from blocks.validate import get_block
+    from blocks.validate import get_block  # noqa: TID251
     from placement import transform_direction, transform_point
     from units import iter_kinematics_entries, iter_unions
 
@@ -500,7 +500,7 @@ def _check_single_joint(
     `edge` is the (part_a, part_b) pair to add to the mate graph, only when both
     parts are declared and distinct.
     """
-    from blocks.validate import get_block
+    from blocks.validate import get_block  # noqa: TID251
 
     errors: list[str] = []
     jid = joint.get("joint_id", "(unknown)")
@@ -594,7 +594,7 @@ def _tree_path_edges(parent: dict, a: str, b: str) -> list[int]:
     return [i for n, i in ca if n not in ancestors_b] + [i for n, i in cb if n not in ancestors_a]
 
 
-def _check_joints(plan: dict[str, Any], inventory_path: str) -> list[str]:
+def _check_joints(plan: dict[str, Any], inventory_path: str) -> list[str]:  # noqa: C901, PLR0912
     """Cross-check `joints` entries and validate the mate graph.
 
     Each entry's `members` must reference the block's declared `emits` ids (two
@@ -607,7 +607,7 @@ def _check_joints(plan: dict[str, Any], inventory_path: str) -> list[str]:
     than `root_part` that the chain reaches may also declare its own `placement`
     (double-anchored).
     """
-    from blocks.validate import get_block
+    from blocks.validate import get_block  # noqa: TID251
 
     joints = plan.get("joints", [])
     if not joints:
@@ -827,7 +827,7 @@ def check_deferred_axis_arms(
     if not kinematics:
         return []
 
-    from blocks.validate import get_block
+    from blocks.validate import get_block  # noqa: TID251
     from units import iter_kinematics_entries, iter_unions
 
     union_part = {uid: part for part, uid, _plate in iter_unions(plan)}
@@ -1515,7 +1515,7 @@ def is_step_script(source: str) -> bool:
     return re.search(r"\bPart\(", source) is not None and "# PARAMETERS" not in source
 
 
-def run(script_path: str, part_id: str, plan_path: str, write: bool) -> dict[str, Any]:
+def run(script_path: str, part_id: str, plan_path: str, write: bool) -> dict[str, Any]:  # noqa: PLR0911
     """Run the full import-params flow. Returns the report dict (never raises)."""
     report: dict[str, Any] = {
         "part": part_id,
@@ -1608,7 +1608,7 @@ def _report_changed_params(plan_path: str, plan: dict[str, Any]) -> None:
     store.write_text(json.dumps(new, indent=2), encoding="utf-8")
 
 
-def _cmd_validate(args: argparse.Namespace) -> int:
+def _cmd_validate(args: argparse.Namespace) -> int:  # noqa: C901, PLR0912
     errors = validate_plan(args.plan, args.inventory, args.archetypes)
     if errors:
         print(f"BUILD_PLAN validation FAILED ({len(errors)} error(s)):")

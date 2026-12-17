@@ -1689,9 +1689,7 @@ def _stage_feature_presence(ctx: GateContext) -> list[dict]:
 
 def _stage_oracle(ctx: GateContext) -> list[dict]:
     # Acceptance statements (only when acceptance.json exists).
-    return _run_oracle_stage(
-        ctx.plan, ctx.plan_path, ctx.script_path, ctx.shared["feature_issues"]
-    )
+    return _run_oracle_stage(ctx.plan, ctx.plan_path, ctx.script_path, ctx.shared["feature_issues"])
 
 
 def _stage_plan_probes(ctx: GateContext) -> list[dict]:

@@ -94,7 +94,7 @@ def unmanaged(script: Path) -> bool:
         return False
 
 
-def _resolve(script: Path, target: str, events: list[dict]) -> tuple[str | None, str | None]:
+def _resolve(script: Path, target: str, events: list[dict]) -> tuple[str | None, str | None]:  # noqa: PLR0911
     """(hash, None) for a target, or (None, error)."""
     with_src = [e for e in events if e.get("src")]
     if target == "@last_ok":

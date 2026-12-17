@@ -15,7 +15,7 @@ tooling) can import it cheaply.
 import hashlib
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 MANIFEST_FILENAME = "export_manifest.json"
 
@@ -52,7 +52,7 @@ def write_manifest(
     """
     rotates = print_rotates or {}
     manifest = {
-        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_at": datetime.now(UTC).isoformat(),
         "unions": {
             uid: {
                 "part_id": pid,

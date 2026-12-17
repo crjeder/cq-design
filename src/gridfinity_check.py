@@ -32,7 +32,7 @@ import os
 import sys
 from typing import Any
 
-from blocks.gridfinity import (
+from blocks.gridfinity import (  # noqa: TID251
     BASE_PROFILE_HEIGHT_MM,
     GRID_CLEARANCE_MM,
     GRID_PITCH_MM,
@@ -310,7 +310,7 @@ def _check_mates(part: str, solid: Any, det: dict) -> list[dict]:
     The reference is built from `blocks.gridfinity`, so this asks the only question that
     matters in the end: would this part go together with someone else's?
     """
-    from blocks.gridfinity import gridfinity_baseplate, gridfinity_feet
+    from blocks.gridfinity import gridfinity_baseplate, gridfinity_feet  # noqa: TID251
 
     issues = []
     cols, rows = det["cols"], det["rows"]
