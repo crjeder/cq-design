@@ -126,6 +126,11 @@ the script from it; `snapshot compare <a> <b> ...` diffs two of them.
    return `blocked` only when the report sets `probe_stuck: true` (reason `probe_stuck`)
    or the geometry needs a block or primitive the inventory lacks (reason
    `missing_block`).
+   - `check_failed` (in `errors`, a warning that does not fail the build): a `CHECKS` entry
+     in the script is out of bounds. Fix it in the model; never loosen, remove or rename
+     a check's bounds to clear the warning. Declare a fit as a module-level list, shapes by
+     variable name: `CHECKS = [{"kind": "clearance", "name": "lid_gap", "a": "lid",
+     "b": "tub", "min": 0.15, "max": 0.25}]` (kinds: clearance, overlap, volume).
 5. **Rationale.** If a plan value used in your `engineering_rationale.check` changed,
    recompute the check before returning.
 6. **Return.** You do not judge the render; a separate auditor does. Report only states
