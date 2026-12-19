@@ -75,6 +75,7 @@ def main() -> None:
             if reason:
                 checks[uid] = [f"Mesh: {reason}"]
     _emit("brep", checks)
+    _emit("geometry", exact)
 
     # --deliver without --print-rotate: write the delivery formats from this load instead of
     # having the wrapper import the script a second time. The wrapper reads the `deliver` record.

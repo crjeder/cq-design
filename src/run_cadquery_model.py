@@ -688,7 +688,9 @@ def _append_stderr(result: dict, msg: str) -> None:
     result["stderr"] = (result["stderr"] or "") + msg + "\n"
 
 
-def _run_geometry_checks(union_stls: list[str], args, result: dict) -> bool:
+def _run_geometry_checks(
+    union_stls: list[str], args, result: dict, exact_all: dict | None = None
+) -> bool:
     """Run per-union geometry/DFM checks and populate `result`.
 
     Returns True if the checks fail the run under --strict (non-watertight).
@@ -697,12 +699,7 @@ def _run_geometry_checks(union_stls: list[str], args, result: dict) -> bool:
     per_union_geo: list[tuple[str, dict | None]] = []
     thin_regions_all: list = []
     watertight_all = True
-    exact_all: dict = {}
-    if union_stls:
-        sidecar = os.path.join(os.path.dirname(union_stls[0]), "brep_geometry.json")
-        if os.path.isfile(sidecar):
-            with open(sidecar, encoding="utf-8") as f:
-                exact_all = json.load(f)
+    exact_all = exact_all or {}
 
     for stl in union_stls:
         uid = os.path.splitext(os.path.basename(stl))[0]
@@ -1198,7 +1195,9 @@ def main():  # noqa: C901, PLR0912, PLR0915
         # finding to its union when there is more than one. The `geometry` block aggregates
         # to keep the JSON contract a single object.
         if stls_in_temp:
-            strict_fail = _run_geometry_checks(sorted(stls_in_temp), args, result)
+            strict_fail = _run_geometry_checks(
+                sorted(stls_in_temp), args, result, shim_rec.get("geometry")
+            )
             if strict_fail:
                 result["success"] = False
                 _emit(args, result)
