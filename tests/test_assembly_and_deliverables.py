@@ -46,16 +46,18 @@ def _write_part(parts_dir, pid):
 
 
 def _read_3mf_objects(path):
+    """{object name: plate id} from the model and the Bambu plate config."""
     with zipfile.ZipFile(path) as zf:
         root = ET.fromstring(zf.read("3D/3dmodel.model"))
-    objects = {}
-    for obj in root.iter(_NS + "object"):
-        plate = next(
-            (m.text for m in obj.iter(_NS + "metadata") if m.get("name") == "plate"),
-            None,
-        )
-        objects[obj.get("name")] = plate
-    return objects
+        config = ET.fromstring(zf.read("Metadata/model_settings.config"))
+    plate_by_id = {}
+    for plate in config.findall("plate"):
+        meta = {m.get("key"): m.get("value") for m in plate.findall("metadata")}
+        for inst in plate.findall("model_instance"):
+            for m in inst.findall("metadata"):
+                if m.get("key") == "object_id":
+                    plate_by_id[m.get("value")] = meta["plater_name"]
+    return {o.get("name"): plate_by_id.get(o.get("id")) for o in root.iter(_NS + "object")}
 
 
 def _read_3mf_object_ids_by_name(path):
@@ -922,3 +924,25 @@ def test_single_material_3mf_has_no_extruder_or_color_metadata(tmp_path):
 
     with zipfile.ZipFile(result["model_3mf"]) as zf:
         assert b'key="extruder"' not in zf.read("Metadata/model_settings.config")
+
+
+def test_inside_out_body_fails_3mf_build_with_typed_error(tmp_path, monkeypatch):
+    """A body whose tessellation is inside out fails the build; build.py prints the message."""
+    import cadquery as cq
+
+    from exporters.threemf_multi import ThreeMFConformanceError
+
+    parts_dir = tmp_path / "parts"
+    parts_dir.mkdir()
+    _write_part(parts_dir, "solo")
+    plan = _plan([{"id": "solo", "description": "Solo"}])
+
+    real = cq.Shape.tessellate
+
+    def flipped(self, tol, ang=0.1):
+        v, t = real(self, tol, ang)
+        return v, [tuple(reversed(x)) for x in t]
+
+    monkeypatch.setattr(cq.Shape, "tessellate", flipped)
+    with pytest.raises(ThreeMFConformanceError, match="mesh-volume.*solo"):
+        _export(plan, str(parts_dir), str(tmp_path / "dist"), formats=("3mf",))

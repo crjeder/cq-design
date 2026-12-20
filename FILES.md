@@ -114,7 +114,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     exporters/
       __init__.py            # run_exporters(script, formats, output_dir)
       stl.py step.py threemf.py obj.py iges.py scad.py
-      threemf_multi.py       # Multi-object 3MF writer (named unions, multi-body objects, plate + extruder metadata)
+      threemf_multi.py       # Multi-object 3MF writer + validate_3mf (named unions, multi-body objects, plate + extruder metadata, Core/Production/Materials rules)
 
   documentation/watch_related.py # Weekly: gh-based check of the related_projects.md Projects (Medium+) -> related_digest.md; new candidates -> related_candidates.md
 
@@ -160,6 +160,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     test_preview.py                  # preview.py / render_preview.py
     test_mesh_io.py                  # Trimesh loader
     test_stl_to_3mf.py               # 3MF export path
+    test_3mf_conformance.py          # 3MF package/mesh/placement/UUID/material rules
     test_cq_warehouse_integration.py # cq_warehouse fastener integration
     test_prose_layer.py              # Paths + CLI flags in SKILL.md/commands/skill/prompts exist -- fast, no CadQuery
     test_plan_params.py              # Expression evaluator: resolve, unknown name, unsafe syntax, change detection
