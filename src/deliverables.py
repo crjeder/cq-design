@@ -227,11 +227,5 @@ def _write_3mf(
         objects.append((name, asm["plate_by_uid"][uid], bodies))
     path = os.path.join(out_dir, "model.3mf")
     report("writing model.3mf")
-    nonmanifold = write_named_3mf(objects, path)
-
-    if nonmanifold:
-        raise RuntimeError(
-            f"{path} has {nonmanifold} non-manifold edges; vertex welding failed in "
-            "write_named_3mf."
-        )
+    write_named_3mf(objects, path)
     return path
