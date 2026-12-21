@@ -24,7 +24,12 @@ stage). The orchestrator resumes you with one of:
 - `finish` -> build every remaining stage in this run.
 - `fix: <finding or hint>` -> targeted edit of the finished part, re-validate, return the contract.
   When it says your previous edit was reverted, the script is already back at the
-  accepted version: take a different approach, not the reverted one again.
+  accepted version: take a different approach, not the reverted one again. When it lists
+  previous fix attempts, change only the failing construct and do not repeat them.
+- `review: <edited feature>` -> no edit. Render that feature with the final validate command
+  plus its `--feature` (and `--detail` when small) spec, open the images, and return the
+  contract. If the picture contradicts the plan or request, set `error_summary` to
+  `visual_mismatch: <what, in which view>`.
 
 {{PITFALLS}}
 
@@ -141,7 +146,7 @@ the script from it; `snapshot compare <a> <b> ...` diffs two of them.
      "b": "tub", "min": 0.15, "max": 0.25}]` (kinds: clearance, overlap, volume).
 5. **Rationale.** If a plan value used in your `engineering_rationale.check` changed,
    recompute the check before returning.
-6. **Return.** You do not judge the render; a separate auditor does. Report only states
+6. **Return.** Outside a `review:` resume you do not judge the render; a separate auditor does. Report only states
    seen in a tool result this run, and save your last `step_worker.py run` output to
    `build/{{PART_ID}}.step_report.json` for the audit.
 
