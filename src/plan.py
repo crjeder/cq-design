@@ -25,6 +25,7 @@ import re
 import sys
 import tempfile
 from datetime import UTC, datetime
+from itertools import permutations
 from pathlib import Path
 from typing import Any
 
@@ -157,8 +158,36 @@ def validate_plan(
     errors.extend(_check_intent_reconciled(plan))
     errors.extend(_check_bom_parts(plan))
     errors.extend(_check_acceptance(plan, plan_path, consts))
+    errors.extend(_check_build_volume(plan, plan_path))
 
     return errors
+
+
+def part_fits_volume(dims: dict[str, Any], volume: dict[str, Any]) -> bool:
+    """True when (w_mm, d_mm, h_mm) fits (x, y, z) in some axis-aligned order."""
+    ext = (dims["w_mm"], dims["d_mm"], dims["h_mm"])
+    lim = (volume["x"], volume["y"], volume["z"])
+    return any(all(e <= v for e, v in zip(p, lim, strict=True)) for p in permutations(ext))
+
+
+def _check_build_volume(plan: dict[str, Any], plan_path: str) -> list[str]:
+    """Oversize-part errors against `profile.json` beside the plan; nothing without it."""
+    try:
+        volume = _load_json(str(Path(plan_path).resolve().parent / "profile.json")).get(
+            "build_volume_mm"
+        )
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return []
+    if not isinstance(volume, dict) or not {"x", "y", "z"} <= volume.keys():
+        return []
+    return [
+        f"Part '{p['id']}': dimensions {p['dimensions']['w_mm']} x {p['dimensions']['d_mm']} x "
+        f"{p['dimensions']['h_mm']} mm fit no orientation of build_volume_mm "
+        f"{volume['x']} x {volume['y']} x {volume['z']}; split it into sections that fit "
+        "(prompts/planning.md rule 19)"
+        for p in plan.get("parts", [])
+        if not part_fits_volume(p["dimensions"], volume)
+    ]
 
 
 def _check_acceptance(plan: dict[str, Any], plan_path: str, consts: dict[str, float]) -> list[str]:
