@@ -295,6 +295,15 @@ features). Nothing else -- non-printed hardware goes in `bom` (rule 3b), not her
 
     {{ACCEPTANCE}}
 
+19. **Split every part that exceeds `build_volume_mm`.** When the printer profile above has
+    `build_volume_mm`, a part whose `dimensions` fit no axis-aligned order of `x`, `y`, `z`
+    is oversize and `plan.py validate` rejects it. Cut it into sections, each its own part
+    whose `dimensions` fit. Put the cut where the joint carries the load (across the
+    layers' strong direction, away from holes and thin walls), join the sections with a
+    joint block pair via `joints` (rule 7: dowel, finger, dovetail or tenon) with a
+    `clearance_mm` (rule 4), and record each cut plane and the assembly order in
+    `planning_notes`. Do not invent a sectioning field.
+
 ## Block inventory (name, use, params, edge sets)
 
 {{BLOCK_INVENTORY}}

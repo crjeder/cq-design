@@ -91,6 +91,45 @@ def test_valid_two_parts(plan_file):
     assert errors == []
 
 
+def _plan_with_dims(w, d, h):
+    part = {**VALID_PLAN["parts"][0], "dimensions": {"w_mm": w, "d_mm": d, "h_mm": h}}
+    return {**VALID_PLAN, "parts": [part]}
+
+
+def _write_volume(plan_file, plan, x, y, z):
+    path = plan_file(plan)
+    profile = {"build_volume_mm": {"x": x, "y": y, "z": z}}
+    (Path(path).parent / "profile.json").write_text(json.dumps(profile))
+    return path
+
+
+def test_oversize_part_rejected(plan_file):
+    path = _write_volume(plan_file, _plan_with_dims(300, 40, 40), 250, 250, 250)
+    errors = validate_plan(path)
+    assert len(errors) == 1
+    assert "'body'" in errors[0] and "300 x 40 x 40" in errors[0] and "250 x 250 x 250" in errors[0]
+
+
+def test_part_fitting_rotated_passes(plan_file):
+    path = _write_volume(plan_file, _plan_with_dims(40, 300, 40), 250, 250, 310)
+    assert validate_plan(path) == []
+
+
+def test_sections_each_fitting_pass(plan_file):
+    path = _write_volume(plan_file, _plan_with_dims(200, 40, 40), 250, 250, 250)
+    assert validate_plan(path) == []
+
+
+def test_no_profile_skips_volume_check(plan_file):
+    assert validate_plan(plan_file(_plan_with_dims(900, 900, 900))) == []
+
+
+def test_profile_without_volume_skips_check(plan_file):
+    path = plan_file(_plan_with_dims(900, 900, 900))
+    (Path(path).parent / "profile.json").write_text("{}")
+    assert validate_plan(path) == []
+
+
 def test_token_intent_rejected(plan_file):
     plan = json.loads(json.dumps(VALID_PLAN))
     plan["intent"] = "A laptop stand"

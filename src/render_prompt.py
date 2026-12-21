@@ -571,6 +571,7 @@ def render_planning(
                         "material",
                         "nozzle_mm",
                         "constraints",
+                        "build_volume_mm",
                         "fit_clearance_mm",
                         "horizontal_hole_allowance_mm",
                         "design_intent",
