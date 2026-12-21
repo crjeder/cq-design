@@ -405,7 +405,7 @@ means `passed: false`, not a crash: the report is still written. Read
 finding by its own `action` field, not by its `type`:
 
 - **`fix`** -> resume the part's builder with `fix: <type>: <message> (hint: <hint>)`,
-  re-audit if geometry changed, re-export, re-run the gate with
+  re-export, re-run the gate with
   `--previous build/<union_id>.quality_gate.json` (copy the previous report aside first,
   e.g. to `build/<union_id>.quality_gate.round<n>.json`, and pass that copy). Read its `delta`:
   - `resolved` empty or `regressed` non-empty -> the round made nothing better: undo it
@@ -414,7 +414,21 @@ finding by its own `action` field, not by its `type`:
     uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/script_history.py" restore accepted build/<part_id>.py
     ```
     and start the next round's resume with `fix: previous edit reverted (<delta>): ...`.
-  - otherwise keep the edit and re-run `script_history.py mark accepted build/<part_id>.py`.
+  - otherwise keep the edit. If it changed geometry, re-view it first: resume the builder
+    with `review: <what the round edited>`. Re-run the auditor only when the part has a
+    `visual` acceptance statement or the builder reports a `visual_mismatch`; a mismatch is
+    the next round's `fix:` (same round cap). Then re-run
+    `script_history.py mark accepted build/<part_id>.py`. A reverted or `re_export` round
+    gets no re-view.
+
+  From round 2 on, the `fix:` resume also lists every earlier round on the part, read from
+  the saved reports (each report's `issues` types and the next one's `delta`), and ends
+  "change only the failing construct":
+
+  ```
+  Previous fix attempts that did not resolve these issues:
+  round 1: <finding types> -> resolved=<..> regressed=<..> reverted=<yes|no>
+  ```
 
   A `through_hole_count_mismatch` is fixed in the part script, never by editing
   `interfaces[].through_count`: the gate compares against the count recorded when the plan
