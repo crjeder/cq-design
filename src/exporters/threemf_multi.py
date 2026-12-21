@@ -1,17 +1,14 @@
-"""Multi-object 3MF writer: one named <object> per union, with plate metadata.
+"""Multi-object 3MF writer: one named <object> per union, standards-only.
 
 CadQuery's built-in `ThreeMFWriter` emits one object per sub-shape but bundles them
 into a single unnamed component and drops any per-union identity. This writer keeps
-each union as a separately named, separately built object carrying its plate id as
-object-level metadata, and also emits `Metadata/model_settings.config` in Bambu
-Studio / OrcaSlicer's proprietary multi-plate schema (`<plate>` / `<model_instance>`
-elements keyed by object id) so those slicers auto-distribute objects across
-separate build plates on import, instead of stacking every union onto plate 1.
-
-The package follows the 3MF Core, Production and Materials specs (see
-`validate_3mf`, run on every written file). Each object's mesh is written relative to
-its own minimum corner and that corner is the build item's `transform`, so the
-assembled pose the caller bakes into each shape is reproduced exactly.
+each union as a separately named, separately built object. It writes only what the 3MF
+Core, Production and Materials specs define: no slicer-specific part, and no
+`Application` tag naming a slicer (see `validate_3mf`, run on every written file).
+Each object's mesh is written relative to its own minimum corner and that corner is the
+build item's `transform`, so the assembled pose the caller bakes into each shape is
+reproduced exactly. Each used filament slot is a Materials-extension `m:colorgroup`
+holding one `m:color`; objects reference it by `pid`.
 """
 
 import datetime
@@ -27,15 +24,7 @@ import numpy as np
 _CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
 _REL_3DMODEL = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"
 
-# Bambu/OrcaSlicer's importer (bbs_3mf.cpp) only sets its internal m_is_bbl_3mf flag --
-# and therefore only honors Metadata/model_settings.config's plate and extruder
-# assignments -- when the model's top-level Application metadata starts with a known
-# prefix: OrcaSlicer accepts "BambuStudio-" or "OrcaSlicer-", Snapmaker Orca only
-# "BambuStudio-" or "Snapmaker_Orca-". Without it, the file is treated as a "3rd party"
-# 3MF: the config is parsed but never applied, so every object lands on plate 1. The
-# version is a released Bambu Studio at or below 2.3.2, which Orca's loader treats as a
-# compatible older project (no newer-version warning).
-_GENERATOR_APPLICATION = "BambuStudio-01.10.00.00"
+_MATERIAL_NS = "http://schemas.microsoft.com/3dmanufacturing/material/2015/02"
 _PRODUCTION_NS = "http://schemas.microsoft.com/3dmanufacturing/production/2015/06"
 
 _RELS = (
@@ -50,7 +39,6 @@ _CONTENT_TYPES = (
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'  # noqa: E501
     '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'  # noqa: E501
-    '<Default Extension="config" ContentType="application/xml"/>'
     "</Types>"
 )
 
@@ -76,7 +64,7 @@ def _weld(verts: list, tris: list) -> tuple[np.ndarray, np.ndarray]:
 
 
 _UUID_NS = uuid.uuid5(uuid.NAMESPACE_URL, "cq-design/3mf")
-# Display-only colours for filament slots (Core 5.1: displaycolor never drives the print).
+# Colours for filament slots; display-only hints, the slicer decides the actual filament.
 _SLOT_COLORS = (
     "#E0E0E0",
     "#2B2B2B",
@@ -170,7 +158,7 @@ def _add_object(
 ) -> None:
     """Append one named mesh <object>; the mesh body is spliced in by `_write_zip`.
 
-    `material` is (basematerials group id, pindex). Bodies are pre-serialised into
+    `material` is (colorgroup id, pindex). Bodies are pre-serialised into
     `fragments` to avoid one Element per vertex/triangle.
     """
     obj = ET.SubElement(
@@ -191,75 +179,16 @@ def _add_object(
     fragments[token] = _mesh_xml(*mesh)
 
 
-def _base_materials(resources: ET.Element, group_id: str, slots: list[int]) -> None:
-    group = ET.SubElement(resources, "basematerials", id=group_id)
-    for slot in slots:
-        ET.SubElement(
-            group,
-            "base",
-            name=f"Filament {slot}",
-            displaycolor=_SLOT_COLORS[(slot - 1) % len(_SLOT_COLORS)],
-        )
-
-
-def _model_settings_config(
-    plate_assignments: list[tuple[str, str]],
-    object_parts: dict[str, tuple[str, list[tuple[str, str, int | None]]]] | None = None,
-) -> bytes:
-    """Build `Metadata/model_settings.config` assigning objects to slicer plates.
-
-    Matches Bambu Studio / OrcaSlicer's proprietary 3MF plate schema (reverse
-    engineered from `bbs_3mf.cpp` in the BambuStudio source): a `<plate>` per
-    distinct plate id, each carrying a `plater_id` (1-based, in first-seen order)
-    and one `<model_instance>` per object assigned to it, referencing the same
-    numeric `object_id` used for that object's `<object id="...">` in
-    `3D/3dmodel.model`. `instance_id` is always `0` (we never emit more than one
-    instance of an object).
-
-    `object_parts` maps a component object's id to `(name, [(sub_id, part_name,
-    filament), ...])`. Each becomes an `<object>` with one `<part>` per component; the
-    importer builds the object's volumes from exactly these parts, so every component
-    must be listed. A part's `extruder` overrides the object's, which is the first
-    member's filament (the importer drops a single volume's own extruder and reads the
-    object's). A `None` filament writes no `extruder` key.
-
-    Args:
-        plate_assignments: list of (object_id, plate_id) in object order.
-    """
-    plate_order: list[str] = []
-    for _obj_id, plate in plate_assignments:
-        if plate not in plate_order:
-            plate_order.append(plate)
-
-    config = ET.Element("config")
-    for obj_id, (name, parts) in (object_parts or {}).items():
-        obj_el = ET.SubElement(config, "object", id=obj_id)
-        ET.SubElement(obj_el, "metadata", key="name", value=name)
-        first = next((f for _sub, _name, f in parts if f is not None), None)
-        if first is not None:
-            ET.SubElement(obj_el, "metadata", key="extruder", value=str(first))
-        for sub_id, part_name, filament in parts:
-            part_el = ET.SubElement(obj_el, "part", id=sub_id, subtype="normal_part")
-            ET.SubElement(part_el, "metadata", key="name", value=part_name)
-            if filament is not None:
-                ET.SubElement(part_el, "metadata", key="extruder", value=str(filament))
-    for plate_index, plate in enumerate(plate_order, start=1):
-        plate_el = ET.SubElement(config, "plate")
-        ET.SubElement(plate_el, "metadata", key="plater_id", value=str(plate_index))
-        ET.SubElement(plate_el, "metadata", key="plater_name", value=plate)
-        ET.SubElement(plate_el, "metadata", key="locked", value="false")
-        for obj_id, obj_plate in plate_assignments:
-            if obj_plate != plate:
-                continue
-            instance = ET.SubElement(plate_el, "model_instance")
-            ET.SubElement(instance, "metadata", key="object_id", value=obj_id)
-            ET.SubElement(instance, "metadata", key="instance_id", value="0")
-            ET.SubElement(instance, "metadata", key="identify_id", value=obj_id)
-    return ET.tostring(config, xml_declaration=True, encoding="utf-8")
+def _color_groups(resources: ET.Element, first_id: int, slots: list[int]) -> None:
+    """One single-colour group per slot (OrcaSlicer keeps only the last colour of a group)."""
+    for i, slot in enumerate(slots):
+        group = ET.SubElement(resources, "m:colorgroup", id=str(first_id + i))
+        color = _SLOT_COLORS[(slot - 1) % len(_SLOT_COLORS)]
+        ET.SubElement(group, "m:color", color=color + "FF")
 
 
 def _object_meshes(
-    objects: Sequence[tuple[str, str, Sequence[tuple[str, Any, int | None]]]],
+    objects: Sequence[tuple[str, Sequence[tuple[str, Any, int | None]]]],
     tolerance: float | None,
     angular_tolerance: float | None,
 ) -> list[tuple[np.ndarray, list[tuple[str, np.ndarray, np.ndarray, int | None]]]]:
@@ -271,7 +200,7 @@ def _object_meshes(
     if angular_tolerance is None:
         angular_tolerance = mesh_io.EXPORT_TESSELLATION_ANGULAR_TOLERANCE_DEG
     meshes = []
-    for _name, _plate, bodies in objects:
+    for _name, bodies in objects:
         parts = [
             (bn, *_tessellate(sh, bn, tolerance, angular_tolerance), fil) for bn, sh, fil in bodies
         ]
@@ -281,62 +210,74 @@ def _object_meshes(
 
 
 def _write_model(
-    objects: Sequence[tuple[str, str, Sequence[tuple[str, Any, int | None]]]],
+    objects: Sequence[tuple[str, Sequence[tuple[str, Any, int | None]]]],
     path: str,
     tolerance: float | None,
     angular_tolerance: float | None,
-    bambu: bool,
     title: str,
 ) -> int:
     """Shared body of the 3MF writers; see `write_named_3mf` for the layout.
 
     Each object's meshes are written relative to the object's own minimum corner, and
-    that corner is the build item's `transform` (Core 3.3, 3.4.3.1). `bambu` adds the
-    slicer identification and `Metadata/model_settings.config`.
+    that corner is the build item's `transform` (Core 3.3, 3.4.3.1).
     """
     meshes = _object_meshes(objects, tolerance, angular_tolerance)
     slots = sorted({fil for _o, parts in meshes for *_x, fil in parts if fil is not None})
-    plain = [len(parts) == 1 and parts[0][3] is None for _o, parts in meshes]
+    plain = [len(parts) == 1 for _o, parts in meshes]
     ids_used = sum(1 if p else len(parts) + 1 for p, (_o, parts) in zip(plain, meshes, strict=True))
-    group_id = str(ids_used + 1)
-    material = {slot: (group_id, i) for i, slot in enumerate(slots)}
+    first_group = ids_used + 1
+    material = {slot: (str(first_group + i), 0) for i, slot in enumerate(slots)}
 
     model = ET.Element(
         "model",
-        {"unit": "millimeter", "xml:lang": "en-US", "xmlns": _CORE, "xmlns:p": _PRODUCTION_NS},
+        {
+            "unit": "millimeter",
+            "xml:lang": "en-US",
+            "xmlns": _CORE,
+            "xmlns:p": _PRODUCTION_NS,
+            "xmlns:m": _MATERIAL_NS,
+        },
     )
     ET.SubElement(model, "metadata", name="Title").text = title
     ET.SubElement(model, "metadata", name="CreationDate").text = datetime.date.today().isoformat()
-    if bambu:
-        ET.SubElement(model, "metadata", name="Application").text = _GENERATOR_APPLICATION
     resources = ET.SubElement(model, "resources")
     if slots:
-        _base_materials(resources, group_id, slots)
+        _color_groups(resources, first_group, slots)
     build = ET.SubElement(model, "build", {"p:UUID": _uuid("build", title)})
 
-    plate_assignments: list[tuple[str, str]] = []
-    object_parts: dict[str, tuple[str, list[tuple[str, str, int | None]]]] = {}
     sub_models: dict[str, ET.Element] = {}
     fragments: dict[str, str] = {}
     next_id = 1
-    for (name, plate, _bodies), (origin, parts), is_plain in zip(
-        objects, meshes, plain, strict=True
-    ):
+    for (name, _bodies), (origin, parts), is_plain in zip(objects, meshes, plain, strict=True):
         if is_plain:
             obj_id = str(next_id)
             next_id += 1
-            _add_object(resources, fragments, obj_id, name, parts[0][1:3])
+            filament = parts[0][3]
+            _add_object(
+                resources,
+                fragments,
+                obj_id,
+                name,
+                parts[0][1:3],
+                material.get(filament) if filament is not None else None,
+            )
         else:
             listed = []
             for body_name, verts, tris, filament in parts:
                 sub_id = str(next_id)
                 next_id += 1
                 sub_model = ET.Element(
-                    "model", {"unit": "millimeter", "xmlns": _CORE, "xmlns:p": _PRODUCTION_NS}
+                    "model",
+                    {
+                        "unit": "millimeter",
+                        "xmlns": _CORE,
+                        "xmlns:p": _PRODUCTION_NS,
+                        "xmlns:m": _MATERIAL_NS,
+                    },
                 )
                 sub_resources = ET.SubElement(sub_model, "resources")
                 if slots:
-                    _base_materials(sub_resources, group_id, slots)
+                    _color_groups(sub_resources, first_group, slots)
                 _add_object(
                     sub_resources,
                     fragments,
@@ -371,7 +312,6 @@ def _write_model(
                         "p:UUID": _uuid("component", f"{obj_id}/{sub_id}/{body_name}"),
                     },
                 )
-            object_parts[obj_id] = (name, listed)
         ox, oy, oz = (_num(c) for c in origin)
         ET.SubElement(
             build,
@@ -382,16 +322,10 @@ def _write_model(
                 "p:UUID": _uuid("item", f"{obj_id}/{name}"),
             },
         )
-        plate_assignments.append((obj_id, plate))
 
     if sub_models:
         model.set("requiredextensions", "p")
-    extra_files = (
-        {"Metadata/model_settings.config": _model_settings_config(plate_assignments, object_parts)}
-        if bambu
-        else {}
-    )
-    _write_zip(model, path, fragments, extra_files, sub_models)
+    _write_zip(model, path, fragments, sub_models)
     errors = validate_3mf(path)
     if errors:
         rule, obj_name, detail = errors[0]
@@ -400,22 +334,22 @@ def _write_model(
 
 
 def write_named_3mf(
-    objects: Sequence[tuple[str, str, Sequence[tuple[str, Any, int | None]]]],
+    objects: Sequence[tuple[str, Sequence[tuple[str, Any, int | None]]]],
     path: str,
     tolerance: float | None = None,
     angular_tolerance: float | None = None,
     title: str = "model",
 ) -> int:
-    """Write a 3MF with one named object per entry, grouped onto slicer plates.
+    """Write a standards-only 3MF with one named object per entry.
 
-    An object with one body and no filament is an inline mesh. Any other object (several
-    bodies, or a filament slot) uses the Bambu project layout: each body's mesh in its own
-    `3D/Objects/object_<id>.model` (3MF production extension, `p:path`), a root object of
-    `<components>`, and a per-part `extruder` in `Metadata/model_settings.config`. The
-    package is re-read and checked against the 3MF rules (`validate_3mf`) before returning.
+    An object with one body is an inline mesh, carrying `pid`/`pindex` when it has a
+    filament slot. An object with several bodies uses the Production extension: each body's
+    mesh in its own `3D/Objects/object_<id>.model` (`p:path`) under a root object of
+    `<components>`. No slicer-specific part or tag is written. The package is re-read and
+    checked against the 3MF rules (`validate_3mf`) before returning.
 
     Args:
-        objects: list of (object_name, plate_id, bodies), each body a
+        objects: list of (object_name, bodies), each body a
             (body_name, cq_shape, filament or None), all in the same pose
         path: output .3mf path
         tolerance: linear tessellation tolerance in mm; defaults to
@@ -427,7 +361,7 @@ def write_named_3mf(
     Returns the non-manifold edge count, always 0: a non-conforming mesh raises
     `ThreeMFConformanceError` instead.
     """
-    return _write_model(objects, path, tolerance, angular_tolerance, True, title)
+    return _write_model(objects, path, tolerance, angular_tolerance, title)
 
 
 def write_single_3mf(
@@ -437,32 +371,24 @@ def write_single_3mf(
     tolerance: float | None = None,
     angular_tolerance: float | None = None,
 ) -> int:
-    """Write a single-object 3MF (no plate metadata, no slicer tags) with welded vertices.
+    """Write a single-object 3MF with welded vertices.
 
     Used by the generic 3MF exporter. CadQuery's native ThreeMFWriter emits the
     raw per-face tessellation without welding, which slicers flag as non-manifold;
     this path welds first (see `_weld`). Returns 0 or raises like `write_named_3mf`.
     """
-    return _write_model(
-        [(name, "", [(name, shape, None)])], path, tolerance, angular_tolerance, False, name
-    )
+    return _write_model([(name, [(name, shape, None)])], path, tolerance, angular_tolerance, name)
 
 
 def _write_zip(
     model: ET.Element,
     path: str,
     fragments: dict[str, str],
-    extra_files: dict[str, bytes] | None = None,
     sub_models: dict[str, ET.Element] | None = None,
 ) -> None:
     """Pack a model element into a minimal 3MF OPC container.
 
     `fragments` maps each mesh placeholder token to its pre-serialised body.
-
-    `extra_files` are additional zip entries (e.g. `Metadata/model_settings.config`)
-    written verbatim; BambuStudio/OrcaSlicer locate their proprietary metadata files
-    by fixed path during zip iteration, not via OPC relationships, so no `.rels` or
-    `[Content_Types].xml` entry is required for them.
 
     `sub_models` maps a `/3D/Objects/...` part path to its model element. The importer
     discovers them only through `3D/_rels/3dmodel.model.rels`, whose targets must equal
@@ -493,8 +419,6 @@ def _write_zip(
             )
             for target, element in sub_models.items():
                 zf.writestr(target.lstrip("/"), _serialize(element))
-        for name, data in (extra_files or {}).items():
-            zf.writestr(name, data)
 
 
 def count_nonmanifold_edges(path: str) -> int:
@@ -522,9 +446,9 @@ _CORE_METADATA = {
     "Rating",
     "CreationDate",
     "ModificationDate",
-    # Not Core-defined, but slicers match it by literal name (see _GENERATOR_APPLICATION).
     "Application",
 }
+_SLICER_PREFIXES = ("BambuStudio-", "OrcaSlicer-", "Snapmaker_Orca-")
 
 
 def _mesh_arrays(mesh: ET.Element) -> tuple[np.ndarray, np.ndarray]:
@@ -557,6 +481,8 @@ def _check_model_part(name: str, text: str, is_root: bool) -> list[tuple[str, st
     seen_meta: set[str] = set()
     for meta in root.findall(ns + "metadata"):
         meta_name = meta.get("name", "")
+        if meta_name == "Application" and (meta.text or "").startswith(_SLICER_PREFIXES):
+            errors.append(("slicer-specific", name, f"Application '{meta.text}' names a slicer"))
         if meta_name in seen_meta:
             errors.append(("metadata-duplicate", name, meta_name))
         seen_meta.add(meta_name)
@@ -568,7 +494,7 @@ def _check_model_part(name: str, text: str, is_root: bool) -> list[tuple[str, st
         {o.get("id"): o for o in resources.findall(ns + "object")} if resources is not None else {}
     )
     groups = (
-        {g.get("id"): len(g) for g in resources.findall(ns + "basematerials")}
+        {g.get("id"): len(g) for g in resources.findall("{" + _MATERIAL_NS + "}colorgroup")}
         if resources is not None
         else {}
     )
@@ -623,7 +549,7 @@ def validate_3mf(path: str) -> list[tuple[str, str, str]]:
     """Re-read a 3MF package and return (rule, object, detail) for each violation.
 
     Checks OPC content types and relationships, metadata naming, mesh validity,
-    Production UUIDs, base-material references and build items (see the
+    Production UUIDs, colour-group references and build items (see the
     3mf-spec-conformance spec). An empty list means the package conforms.
     """
     errors: list[tuple[str, str, str]] = []
@@ -634,6 +560,8 @@ def validate_3mf(path: str) -> list[tuple[str, str, str]]:
         defaults = {d.get("Extension", "").lower() for d in types.findall(ct + "Default")}
         overrides = {o.get("PartName") for o in types.findall(ct + "Override")}
         for name in names:
+            if name.startswith("Metadata/"):
+                errors.append(("slicer-specific", name, "slicer-defined part"))
             ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
             if (
                 name != "[Content_Types].xml"

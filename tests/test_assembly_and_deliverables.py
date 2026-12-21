@@ -19,6 +19,7 @@ from deliverables import write_deliverables
 from write_assembly import write_assembly
 
 _NS = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
+_MAT = "{http://schemas.microsoft.com/3dmanufacturing/material/2015/02}"
 
 
 def _export(plan, parts_dir, out, orientations=None, formats=("3mf", "stl")):
@@ -46,94 +47,29 @@ def _write_part(parts_dir, pid):
 
 
 def _read_3mf_objects(path):
-    """{object name: plate id} from the model and the Bambu plate config."""
+    """Object names in the model; the package carries no plate or extruder metadata."""
     with zipfile.ZipFile(path) as zf:
+        assert not [n for n in zf.namelist() if n.startswith("Metadata/")]
         root = ET.fromstring(zf.read("3D/3dmodel.model"))
-        config = ET.fromstring(zf.read("Metadata/model_settings.config"))
-    plate_by_id = {}
-    for plate in config.findall("plate"):
-        meta = {m.get("key"): m.get("value") for m in plate.findall("metadata")}
-        for inst in plate.findall("model_instance"):
-            for m in inst.findall("metadata"):
-                if m.get("key") == "object_id":
-                    plate_by_id[m.get("value")] = meta["plater_name"]
-    return {o.get("name"): plate_by_id.get(o.get("id")) for o in root.iter(_NS + "object")}
+    return {o.get("name") for o in root.iter(_NS + "object")}
 
 
-def _read_3mf_object_ids_by_name(path):
-    with zipfile.ZipFile(path) as zf:
-        root = ET.fromstring(zf.read("3D/3dmodel.model"))
-    return {obj.get("name"): obj.get("id") for obj in root.iter(_NS + "object")}
-
-
-def _read_model_settings_plates(path):
-    with zipfile.ZipFile(path) as zf:
-        root = ET.fromstring(zf.read("Metadata/model_settings.config"))
-    plates = []
-    for plate in root.findall("plate"):
-        meta = {m.get("key"): m.get("value") for m in plate.findall("metadata")}
-        object_ids = [
-            next(m.get("value") for m in inst.findall("metadata") if m.get("key") == "object_id")
-            for inst in plate.findall("model_instance")
-        ]
-        plates.append(
-            {
-                "plater_id": meta.get("plater_id"),
-                "plater_name": meta.get("plater_name"),
-                "object_ids": object_ids,
-            }
-        )
-    return plates
-
-
-def test_model_settings_config_assigns_distinct_plates(tmp_path):
-    """Bambu/OrcaSlicer plate metadata: each default (own-plate) union gets its
-    own <plate>, so the slicer auto-distributes objects instead of stacking them
-    all on plate 1 -- the quartered-parts scenario this exists for."""
+def test_3mf_carries_no_plate_metadata(tmp_path):
+    """Plates are not part of 3MF: own-plate and co-plated unions are plain objects."""
     parts_dir = tmp_path / "parts"
     parts_dir.mkdir()
-    _write_part(parts_dir, "quad_a")
-    _write_part(parts_dir, "quad_b")
-    out = tmp_path / "dist"
+    for pid in ("quad_a", "quad_b"):
+        _write_part(parts_dir, pid)
     plan = _plan(
         [
             {"id": "quad_a", "description": "Quadrant A"},
-            {"id": "quad_b", "description": "Quadrant B"},
+            {"id": "quad_b", "description": "Quadrant B", "plate": "shared"},
         ]
     )
 
-    result = _export(plan, str(parts_dir), str(out))
+    result = _export(plan, str(parts_dir), str(tmp_path / "dist"))
 
-    ids_by_name = _read_3mf_object_ids_by_name(result["model_3mf"])
-    plates = _read_model_settings_plates(result["model_3mf"])
-    assert len(plates) == 2
-    assert {p["plater_id"] for p in plates} == {"1", "2"}
-    by_plater_id = {p["plater_id"]: p for p in plates}
-    assert by_plater_id["1"]["object_ids"] == [ids_by_name["Quadrant A"]]
-    assert by_plater_id["2"]["object_ids"] == [ids_by_name["Quadrant B"]]
-
-
-def test_model_settings_config_groups_co_plated_unions(tmp_path):
-    """Unions that share a `plate` id (print-in-place) land in one <plate> block
-    as multiple <model_instance> entries, not split across plates."""
-    parts_dir = tmp_path / "parts"
-    parts_dir.mkdir()
-    _write_part(parts_dir, "base")
-    _write_part(parts_dir, "lid")
-    out = tmp_path / "dist"
-    plan = _plan(
-        [
-            {"id": "base", "description": "Enclosure base", "plate": "shared"},
-            {"id": "lid", "description": "Snap lid", "plate": "shared"},
-        ]
-    )
-
-    result = _export(plan, str(parts_dir), str(out))
-
-    plates = _read_model_settings_plates(result["model_3mf"])
-    assert len(plates) == 1
-    assert plates[0]["plater_id"] == "1"
-    assert len(plates[0]["object_ids"]) == 2
+    assert _read_3mf_objects(result["model_3mf"]) == {"Quadrant A", "Quadrant B"}
 
 
 def test_named_3mf_with_plate_and_placement(tmp_path):
@@ -159,13 +95,9 @@ def test_named_3mf_with_plate_and_placement(tmp_path):
 
     result = _export(plan, str(parts_dir), str(out))
 
-    # 3MF carries both unions as objects named from their descriptions, with plate
-    # metadata.
+    # 3MF carries both unions as objects named from their descriptions.
     objects = _read_3mf_objects(result["model_3mf"])
-    assert objects == {
-        "Enclosure base": "shared",
-        "Hinged lid that snaps onto the base": "shared",
-    }
+    assert objects == {"Enclosure base", "Hinged lid that snaps onto the base"}
 
     # Deliverables are print pose (build pose here: no orientation), so the placement
     # does not move the lid.
@@ -174,7 +106,7 @@ def test_named_3mf_with_plate_and_placement(tmp_path):
     assert scene.bounds[1][2] < 10
 
 
-def test_object_group_is_one_3mf_object_with_extruders(tmp_path):
+def test_object_group_is_one_3mf_object_with_base_materials(tmp_path):
     parts_dir = tmp_path / "parts"
     parts_dir.mkdir()
     (parts_dir / "knob.py").write_text(
@@ -199,18 +131,11 @@ def test_object_group_is_one_3mf_object_with_extruders(tmp_path):
 
     result = _export(plan, str(parts_dir), str(tmp_path / "dist"))
 
-    assert _read_3mf_objects(result["model_3mf"]) == {"Two-color knob": "knob_obj"}
+    assert _read_3mf_objects(result["model_3mf"]) == {"Two-color knob"}
     with zipfile.ZipFile(result["model_3mf"]) as zf:
-        config = ET.fromstring(zf.read("Metadata/model_settings.config"))
-    (obj,) = config.findall("object")
-    parts = {
-        meta["name"]: meta["extruder"]
-        for meta in (
-            {m.get("key"): m.get("value") for m in p.findall("metadata")}
-            for p in obj.findall("part")
-        )
-    }
-    assert parts == {"body": "1", "ring": "2"}
+        subs = [ET.fromstring(zf.read(n)) for n in sorted(zf.namelist()) if "Objects/" in n]
+    pids = {o.get("name"): o.get("pid") for sub in subs for o in sub.iter(_NS + "object")}
+    assert pids["body"] != pids["ring"] and None not in pids.values()
     assert set(result["files"]["stl"]) == {"body", "ring", "plate_knob_obj"}
 
 
@@ -533,8 +458,7 @@ def test_multi_union_part_exports_object_and_stl_per_union(tmp_path):
         assert trimesh.load(path, force="mesh").is_watertight
     # Two named 3MF objects, deduped by union id since they share the part description.
     objects = _read_3mf_objects(result["model_3mf"])
-    assert set(objects) == {"Hinge (leaf_a)", "Hinge (leaf_b)"}
-    assert objects == {"Hinge (leaf_a)": "p1", "Hinge (leaf_b)": "p2"}
+    assert objects == {"Hinge (leaf_a)", "Hinge (leaf_b)"}
     # Each union on its own plate -> no fused multi-union plate STL.
     assert result["plate_stls"] == {}
 
@@ -906,15 +830,13 @@ def test_multi_material_3mf_carries_extruders(tmp_path):
     result = _export(plan, str(parts_dir), str(tmp_path / "dist"), formats=("3mf",))
 
     with zipfile.ZipFile(result["model_3mf"]) as zf:
-        settings = ET.fromstring(zf.read("Metadata/model_settings.config"))
-    extruders = [
-        next(m.get("value") for m in o.findall("metadata") if m.get("key") == "extruder")
-        for o in settings.findall("object")
-    ]
-    assert extruders == ["1", "2"]
+        root = ET.fromstring(zf.read("3D/3dmodel.model"))
+    groups = list(root.iter(_MAT + "colorgroup"))
+    assert len(groups) == 2
+    assert [o.get("pid") for o in root.iter(_NS + "object")] == [g.get("id") for g in groups]
 
 
-def test_single_material_3mf_has_no_extruder_or_color_metadata(tmp_path):
+def test_single_material_3mf_has_no_materials(tmp_path):
     parts_dir = tmp_path / "parts"
     parts_dir.mkdir()
     _write_part(parts_dir, "body")
@@ -923,7 +845,7 @@ def test_single_material_3mf_has_no_extruder_or_color_metadata(tmp_path):
     result = _export(plan, str(parts_dir), str(tmp_path / "dist"), formats=("3mf",))
 
     with zipfile.ZipFile(result["model_3mf"]) as zf:
-        assert b'key="extruder"' not in zf.read("Metadata/model_settings.config")
+        assert b"colorgroup" not in zf.read("3D/3dmodel.model")
 
 
 def test_inside_out_body_fails_3mf_build_with_typed_error(tmp_path, monkeypatch):

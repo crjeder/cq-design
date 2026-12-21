@@ -224,7 +224,7 @@ def _write_3mf(
         obj = entries[uid].get("object")
         members = groups[obj] if obj else [uid]
         bodies = [body(m, uid) for m in members]
-        objects.append((name, asm["plate_by_uid"][uid], bodies))
+        objects.append((name, bodies))
     path = os.path.join(out_dir, "model.3mf")
     report("writing model.3mf")
     write_named_3mf(objects, path)
