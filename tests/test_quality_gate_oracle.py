@@ -2,8 +2,11 @@
 
 import json
 
+import pytest
+import trimesh
 from conftest import minimal_plan
 
+import oracle
 import quality_gate
 
 DOC = {
@@ -62,3 +65,40 @@ def test_statements_met(tmp_path):
     plan, plan_path, script = _setup(tmp_path, 60)
     (tmp_path / "acceptance.json").write_text(json.dumps(DOC))
     assert quality_gate._run_oracle_stage(plan, plan_path, script, []) == []
+
+
+@pytest.mark.parametrize(
+    ("offset", "expected"),
+    [(300, None), (260, "below"), (400, "exceeds"), (None, "no STL")],
+)
+def test_sectioned_extent_measured_on_assembly(tmp_path, offset, expected):
+    doc = {
+        "schema_version": 1,
+        "statements": [
+            {
+                "id": "S1",
+                "kind": "extent",
+                "which": "largest",
+                "min_mm": 600,
+                "max_mm": 650,
+                "cites": ["600 mm"],
+                "text": "600 mm shelf",
+            }
+        ],
+    }
+    plan = {
+        "parts": [{"id": "a"}, {"id": "b"}, {"id": "lid"}],
+        "acceptance_bindings": [{"statement": "S1", "part": "a", "sections": ["b"]}],
+    }
+    for name, x in (("a", 0), ("b", offset)):
+        if x is not None:
+            box = trimesh.creation.box((300, 40, 20))
+            box.apply_translation((x, 0, 0))
+            box.export(tmp_path / f"{name}.stl")
+    issues = oracle.verify_assembled(plan, doc, "b", str(tmp_path), {})
+    if expected is None:
+        assert issues == []
+    else:
+        assert [i["statement"] for i in issues] == ["S1"]
+        assert expected in issues[0]["message"]
+    assert oracle.verify_assembled(plan, doc, "lid", str(tmp_path), {}) == []

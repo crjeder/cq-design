@@ -43,7 +43,8 @@
           "statement": {"type": "string", "pattern": "^S[1-9][0-9]*$"},
           "part": {"type": "string", "minLength": 1},
           "interfaces": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "interfaces[].name values on that part"},
-          "probes": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "probes[].label values on that part; a probe statement's label starts with its id"}
+          "probes": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "probes[].label values on that part; a probe statement's label starts with its id"},
+          "sections": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true, "description": "extent and part_count only: further part ids that form one object with `part` (sections of a split object). Extent is then measured on the assembly; part_count counts the object once."}
         }
       }
     },

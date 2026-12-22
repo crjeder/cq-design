@@ -2250,6 +2250,14 @@ def test_summary_acceptance_section(tmp_path):
     assert "(plan part count)" in out
 
 
+def test_summary_lists_sections(tmp_path):
+    path = _oracle_plan(tmp_path, _bound_plan())
+    plan = json.loads(Path(path).read_text())
+    for b in plan["acceptance_bindings"]:
+        b["sections"] = ["body_b"]
+    assert "body + body_b" in summarize(plan, Path(path))
+
+
 def test_fin_hints_and_sacrificial_flags_validate(plan_file):
     plan = json.loads(json.dumps(VALID_PLAN))
     plan["constraints"]["fin_hints"] = False

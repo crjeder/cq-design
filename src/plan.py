@@ -1317,7 +1317,8 @@ def _acceptance_rows(plan: dict, plan_path: Path) -> list[list]:
     bindings: dict[str, list[str]] = {}
     for b in plan.get("acceptance_bindings") or []:
         names = (b.get("interfaces") or []) + (b.get("probes") or [])
-        where = b["part"] + (": " + ", ".join(names) if names else "")
+        where = " + ".join([b["part"], *(b.get("sections") or [])])
+        where += ": " + ", ".join(names) if names else ""
         bindings.setdefault(b["statement"], []).append(where)
     rows = []
     for s in doc.get("statements", []):

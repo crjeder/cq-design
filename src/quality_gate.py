@@ -1114,9 +1114,14 @@ def _run_hooked_stages(
 
 
 def _run_oracle_stage(
-    plan: dict, plan_path: str, script_path: str, feature_issues: list[dict]
+    plan: dict,
+    plan_path: str,
+    script_path: str,
+    feature_issues: list[dict],
+    stl_dir: str | None = None,
 ) -> list[dict]:
-    """`oracle_unmet` findings for the part's bound acceptance statements (build pose)."""
+    """`oracle_unmet` findings for the part's bound acceptance statements (build pose;
+    sectioned extents on the assembled STLs in `stl_dir`)."""
     import oracle
     import plan_params
 
@@ -1130,11 +1135,14 @@ def _run_oracle_stage(
     consts = plan_params.load_constants(oracle.acceptance_for(plan_path).parent / "parameters.py")
     kinds = {s["id"]: s["kind"] for s in doc.get("statements", [])}
     needs_body = any(
-        b["part"] == stem and kinds.get(b["statement"]) in ("extent", "probe")
+        b["part"] == stem
+        and kinds.get(b["statement"]) in ("extent", "probe")
+        and not b.get("sections")
         for b in plan.get("acceptance_bindings") or []
     )
     body = _load_part_body(part, script_path) if needs_body else None
-    return oracle.verify(plan, doc, stem, body, feature_issues, consts)
+    issues = oracle.verify(plan, doc, stem, body, feature_issues, consts)
+    return issues + oracle.verify_assembled(plan, doc, stem, stl_dir or ".", consts)
 
 
 def _load_part_body(part: dict, script_path: str):
@@ -1690,7 +1698,9 @@ def _stage_feature_presence(ctx: GateContext) -> list[dict]:
 
 def _stage_oracle(ctx: GateContext) -> list[dict]:
     # Acceptance statements (only when acceptance.json exists).
-    return _run_oracle_stage(ctx.plan, ctx.plan_path, ctx.script_path, ctx.shared["feature_issues"])
+    return _run_oracle_stage(
+        ctx.plan, ctx.plan_path, ctx.script_path, ctx.shared["feature_issues"], ctx.stl_dir
+    )
 
 
 def _stage_plan_probes(ctx: GateContext) -> list[dict]:

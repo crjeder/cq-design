@@ -192,6 +192,42 @@ def test_extent_and_part_count():
     assert any("S1" in e and "expected 1" in e for e in oracle.check(plan, DOC, CONSTS))
 
 
+def _split_plan():
+    plan = _plan()
+    plan["parts"].append(
+        {"id": "hook2", "description": "section", "dimensions": plan["parts"][0]["dimensions"]}
+    )
+    plan["acceptance_bindings"][3]["sections"] = ["hook2"]
+    return plan
+
+
+def test_sections_count_once_and_skip_dimensions():
+    plan = _split_plan()
+    plan["parts"][0]["dimensions"]["h_mm"] = 95  # would exceed S5 if unsectioned
+    assert oracle.check(plan, DOC, CONSTS) == []
+    del plan["acceptance_bindings"][3]["sections"]
+    assert any("S1" in e and "expected 1" in e for e in oracle.check(plan, DOC, CONSTS))
+
+
+def test_sections_rejections():
+    plan = _split_plan()
+    plan["acceptance_bindings"][3]["sections"] = ["nope"]
+    assert any("S5" in e and "nope" in e for e in oracle.check(plan, DOC, CONSTS))
+    plan = _split_plan()
+    plan["acceptance_bindings"][0]["sections"] = ["hook2"]
+    assert any("S2" in e and "only" in e for e in oracle.check(plan, DOC, CONSTS))
+    plan = _split_plan()
+    plan["acceptance_bindings"].append({"statement": "S1", "part": "hook2", "sections": ["hook"]})
+    assert any("both a section" in e for e in oracle.check(plan, DOC, CONSTS))
+
+
+def test_unsectioned_short_extent_hints_at_sections():
+    doc = copy.deepcopy(DOC)
+    doc["statements"][4]["min_mm"] = 600
+    del doc["statements"][4]["max_mm"]
+    assert any("`sections`" in e for e in oracle.check(_plan(), doc, CONSTS))
+
+
 def test_probe_label_and_missing_names():
     plan = _plan()
     plan["parts"][0]["probes"][0]["label"] = "lip above cradle"

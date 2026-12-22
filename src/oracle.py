@@ -283,6 +283,34 @@ def _check_one(  # noqa: C901, PLR0911
     return []
 
 
+def _sections(plan: dict) -> set[str]:
+    """Every part id listed as a further section of another part's object."""
+    return {i for b in plan.get("acceptance_bindings") or [] for i in b.get("sections") or []}
+
+
+def _section_errors(plan: dict, statements: dict, parts: dict) -> list[str]:
+    errors = []
+    owners: dict[str, set[str]] = {}
+    for b in plan.get("acceptance_bindings") or []:
+        if "sections" not in b:
+            continue
+        sid, s = b["statement"], statements.get(b["statement"])
+        if s is not None and s["kind"] not in ("extent", "part_count"):
+            errors.append(f"oracle: {sid} ({s['text']!r}): sections are extent/part_count only")
+        unknown = [i for i in [b["part"], *b["sections"]] if i not in parts]
+        if unknown:
+            errors.append(f"oracle: {sid} sections name unknown parts {unknown}")
+        for i in b["sections"]:
+            owners.setdefault(i, set()).add(b["part"])
+    primaries = {b["part"] for b in plan.get("acceptance_bindings") or [] if b.get("sections")}
+    for i, own in sorted(owners.items()):
+        if len(own) > 1:
+            errors.append(f"oracle: part {i!r} is a section of several objects {sorted(own)}")
+        if i in primaries:
+            errors.append(f"oracle: part {i!r} is both a section and a `part` with sections")
+    return errors
+
+
 def check(plan: dict, doc: dict, consts: dict[str, float]) -> list[str]:
     """Plan-time binding errors, one string per problem, each naming the statement."""
     errors = validate(doc, plan.get("intent"), consts)
@@ -290,6 +318,8 @@ def check(plan: dict, doc: dict, consts: dict[str, float]) -> list[str]:
         return errors
     statements = {s["id"]: s for s in doc["statements"]}
     parts = {p["id"]: p for p in plan.get("parts", [])}
+    errors += _section_errors(plan, statements, parts)
+    objects = len(parts) - len(_sections(plan) & parts.keys())
     bound: dict[str, list[dict]] = {}
     for b in plan.get("acceptance_bindings") or []:
         if b["statement"] not in statements:
@@ -299,8 +329,8 @@ def check(plan: dict, doc: dict, consts: dict[str, float]) -> list[str]:
     for sid, s in statements.items():
         label = f"oracle: {sid} ({s['kind']} {s['text']!r})"
         if s["kind"] == "part_count":
-            if len(parts) != s["n"]:
-                errors.append(f"{label}: plan has {len(parts)} parts, expected {s['n']}")
+            if objects != s["n"]:
+                errors.append(f"{label}: plan has {objects} parts, expected {s['n']}")
             continue
         if sid not in bound:
             errors.append(f"{label} unbound -- add an acceptance_bindings entry")
@@ -319,8 +349,18 @@ def check(plan: dict, doc: dict, consts: dict[str, float]) -> list[str]:
             if missing:
                 errors.append(f"{label}: bound names {missing} not found on part {b['part']!r}")
                 continue
+            if s["kind"] == "extent" and b.get("sections"):
+                continue  # assembled size: measured by the gate
             itfs = [by_name[n] for n in b.get("interfaces") or []]
-            errors += [f"{label}: {e}" for e in _check_one(s, b, part, itfs, consts)]
+            found = _check_one(s, b, part, itfs, consts)
+            if s["kind"] == "extent":
+                found = [
+                    f"{e} (if the object is split, list the other parts in `sections`)"
+                    if "is below" in e
+                    else e
+                    for e in found
+                ]
+            errors += [f"{label}: {e}" for e in found]
     return errors
 
 
@@ -384,7 +424,7 @@ def verify(
             ]
             if bad:
                 issues.append(_issue(s, f"bound interfaces {bad} were not built as declared"))
-        elif s["kind"] == "extent":
+        elif s["kind"] == "extent" and not b.get("sections"):
             bb = body.BoundingBox()
             errs = _extent_errors(s, [bb.xlen, bb.ylen, bb.zlen], consts)
             if errs:
@@ -398,6 +438,44 @@ def verify(
                 ok, got = probes.evaluate(probes.Probe(**fields), body)
                 if not ok:
                     issues.append(_issue(s, f"probe {entry['label']!r} failed (got {got})"))
+    return issues
+
+
+def verify_assembled(
+    plan: dict,
+    doc: dict,
+    part_id: str,
+    stl_dir: str,
+    consts: dict[str, float],
+) -> list[dict]:
+    """Gate issues for sectioned `extent` statements `part_id` is a member of, measured on
+    the members' assembled-pose STLs."""
+    import trimesh
+
+    from units import part_union_ids, stl_path, union_entries
+
+    statements = {s["id"]: s for s in doc["statements"]}
+    parts = {p["id"]: p for p in plan.get("parts", [])}
+    sacrificial = {u for u, e in union_entries(plan).items() if e.get("sacrificial")}
+    issues = []
+    for b in plan.get("acceptance_bindings") or []:
+        s = statements.get(b["statement"])
+        members = [b["part"], *(b.get("sections") or [])]
+        if s is None or s["kind"] != "extent" or len(members) < 2 or part_id not in members:
+            continue
+        uids = [u for m in members for u in part_union_ids(parts[m]) if u not in sacrificial]
+        missing = [u for u in uids if not Path(stl_path(stl_dir, u)).is_file()]
+        if missing:
+            issues.append(_issue(s, f"cannot measure the assembly: no STL for {missing}"))
+            continue
+        bounds = [trimesh.load_mesh(stl_path(stl_dir, u)).bounds for u in uids]
+        size = [
+            round(float(max(hi[k] for _, hi in bounds) - min(lo[k] for lo, _ in bounds)), 3)
+            for k in range(3)
+        ]
+        errs = _extent_errors(s, size, consts)
+        if errs:
+            issues.append(_issue(s, f"assembled {members}: " + "; ".join(errs)))
     return issues
 
 
