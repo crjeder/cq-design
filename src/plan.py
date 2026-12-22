@@ -1006,6 +1006,74 @@ def check_shared_interfaces(plan: dict[str, Any]) -> list[str]:
     return findings
 
 
+# Mating-dock interface types (prompts/planning.md rule 5) and the type each pairs with.
+_DOCK_COMPLEMENT = {
+    "snap_hook": "snap_socket",
+    "snap_socket": "snap_hook",
+    "pin": "socket",
+    "socket": "pin",
+    "mortise": "tenon",
+    "tenon": "mortise",
+    "dovetail": "dovetail",
+    "finger": "finger",
+    "face_mount": "face_mount",
+}
+
+
+def _dock_interfaces(plan: dict[str, Any]) -> dict[str, dict[str, bool]]:
+    """part id -> {dock type: any interface of that type carries `clearance_mm`}. A
+    `copy_of` part also holds its source's interfaces."""
+    by_id = {p.get("id", "(unknown)"): p for p in plan.get("parts", [])}
+    docks: dict[str, dict[str, bool]] = {}
+    for pid, part in by_id.items():
+        source = by_id.get((part.get("copy_of") or {}).get("part"), {})
+        types = docks[pid] = {}
+        for interface in [*part.get("interfaces", []), *source.get("interfaces", [])]:
+            kind = interface.get("type")
+            if kind in _DOCK_COMPLEMENT:
+                types[kind] = types.get(kind, False) or "clearance_mm" in interface
+    return docks
+
+
+def check_interface_pairs(plan: dict[str, Any]) -> list[str]:
+    """Advisory: a mating-dock interface with no counterpart type on another part, or a
+    dock pair where neither side carries `clearance_mm`. Silent for single-part plans
+    (the dock mates with a bought or existing item) and for parts named in `joints`,
+    whose members cannot be matched to interfaces.
+    """
+    docks = _dock_interfaces(plan)
+    if len(docks) < 2:
+        return []
+    jointed: set[str] = set().union(*_linked_part_pairs(plan))
+
+    findings: list[str] = []
+    seen: set[frozenset[tuple[str, str]]] = set()
+    for pid, types in docks.items():
+        if pid in jointed:
+            continue
+        for kind, carried in types.items():
+            mate = _DOCK_COMPLEMENT[kind]
+            others = [o for o, t in docks.items() if o != pid and mate in t]
+            if not others:
+                findings.append(
+                    f"Part '{pid}' declares a '{kind}' interface but no other part declares "
+                    f"'{mate}'; add the counterpart, or ignore this if it mates with a "
+                    "bought or existing item"
+                )
+            for other in others:
+                pair = frozenset(((pid, kind), (other, mate)))
+                if other in jointed or pair in seen:
+                    continue
+                seen.add(pair)
+                if not (carried or docks[other][mate]):
+                    findings.append(
+                        f"Parts '{pid}' ('{kind}') and '{other}' ('{mate}') form a mating "
+                        "pair with no `clearance_mm` on either interface "
+                        "(prompts/planning.md rule 4)"
+                    )
+    return findings
+
+
 def _plan_texts(plan: dict[str, Any], *, include_planning_notes: bool) -> list[str]:
     """intent, optionally planning_notes, and every request_log[].text -- the text pool
     the compass-usage and hinge-intent keyword scans (D2, D5) search."""
@@ -1673,6 +1741,12 @@ def _cmd_validate(args: argparse.Namespace) -> int:  # noqa: C901, PLR0912
     if shared:
         print(f"\nShared-interface findings ({len(shared)}):")
         for f in shared:
+            print(f"  - {f}")
+
+    pairs = check_interface_pairs(plan)
+    if pairs:
+        print(f"\nInterface-pair findings ({len(pairs)}, advisory):")
+        for f in pairs:
             print(f"  - {f}")
 
     coordinate_frame = check_coordinate_frame_usage(plan)
