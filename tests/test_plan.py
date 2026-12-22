@@ -21,6 +21,7 @@ from plan import (  # noqa: E402
     check_coordinate_frame_usage,
     check_engineering_rationale,
     check_hinge_intent_without_joints,
+    check_interface_pairs,
     check_load_case_anchors,
     check_shared_interfaces,
     parse_parameters,
@@ -2293,3 +2294,71 @@ def test_plan_schema_design_intent_enum():
     jsonschema.validate("print", prop)
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate("bogus", prop)
+
+
+# ---- mating-dock interface pairs -----------------------------------------------
+
+
+def _dock_plan(door: list, wall: list, **wall_over):
+    plan = _joints_plan(door_over={"interfaces": door}, wall_over={"interfaces": wall, **wall_over})
+    del plan["joints"]
+    del plan["root_part"]
+    return plan
+
+
+def test_hook_with_no_socket_flagged():
+    findings = check_interface_pairs(_dock_plan([{"type": "snap_hook"}], []))
+    assert len(findings) == 1
+    assert all(word in findings[0] for word in ("door", "snap_hook", "snap_socket"))
+
+
+def test_both_halves_on_one_part_are_unpaired():
+    plan = _dock_plan([{"type": "mortise"}, {"type": "tenon"}], [])
+    assert len(check_interface_pairs(plan)) == 2
+
+
+def test_copy_supplies_the_counterpart():
+    plan = _dock_plan(
+        [{"type": "face_mount", "clearance_mm": 0.2}],
+        [],
+        copy_of={"part": "door", "mirror": "X"},
+    )
+    assert check_interface_pairs(plan) == []
+
+
+def test_single_part_dock_not_flagged():
+    plan = _dock_plan([{"type": "socket"}], [])
+    del plan["parts"][1]
+    assert check_interface_pairs(plan) == []
+
+
+@pytest.mark.parametrize("kind", ["screw_mount", "snap_fit", "pin_bore", "clearance_opening"])
+def test_non_dock_types_ignored(kind):
+    assert check_interface_pairs(_dock_plan([{"type": kind}], [])) == []
+
+
+def test_pair_without_clearance_flagged():
+    findings = check_interface_pairs(_dock_plan([{"type": "pin"}], [{"type": "socket"}]))
+    assert len(findings) == 1
+    assert all(word in findings[0] for word in ("door", "wall", "clearance_mm"))
+
+
+@pytest.mark.parametrize("clearance", [0, 0.25])
+def test_clearance_on_one_side_is_enough(clearance):
+    plan = _dock_plan([{"type": "pin"}], [{"type": "socket", "clearance_mm": clearance}])
+    assert check_interface_pairs(plan) == []
+
+
+def test_joint_linked_pair_not_flagged():
+    plan = _joints_plan(
+        door_over={"interfaces": [{"type": "pin"}]},
+        wall_over={"interfaces": [{"type": "socket"}]},
+    )
+    assert check_interface_pairs(plan) == []
+
+
+def test_validate_prints_pair_finding_and_exits_zero(plan_file, capsys):
+    from plan import main
+
+    assert main(["validate", plan_file(_dock_plan([{"type": "snap_hook"}], []))]) == 0
+    assert "Interface-pair findings (1, advisory)" in capsys.readouterr().out
