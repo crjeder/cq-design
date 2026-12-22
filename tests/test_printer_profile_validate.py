@@ -213,6 +213,7 @@ def test_interface_min_area_optional_and_positive(profile_file):
     with open(os.path.join(SKILL_ROOT, "src", "profile.default.json")) as fh:
         default = json.load(fh)
     assert default["constraints"]["interface_min_area_mm2"] == 4.0
+    assert default["build_volume_mm"] == {"x": 270, "y": 270, "z": 270}
     for bad in (0, -1):
         prof = {**VALID_PROFILE, "constraints": {**VALID_PROFILE["constraints"]}}
         prof["constraints"]["interface_min_area_mm2"] = bad
