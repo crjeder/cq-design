@@ -120,6 +120,17 @@ def mount_plate():
     return plate.union(boss)
 
 
+def pcb_enclosure_body():
+    body = (
+        cq.Workplane("XY").box(66, 46, 21.6, centered=(True, True, False)).faces(">Z").shell(-2.0)
+    )
+    points = [(x, y) for x in (-26.5, 26.5) for y in (-16.5, 16.5)]
+    standoffs = cq.Workplane("XY").workplane(offset=2).pushPoints(points)
+    body = body.union(standoffs.circle(3).circle(1.25).extrude(5))
+    usb = cq.Workplane("XY").box(2, 10, 4, centered=(True, True, False)).translate((32, 0, 8.6))
+    return body.cut(usb)
+
+
 # case name -> {part_id: builder}
 GOLDENS = {
     "enclosure-body": {"enclosure_body": enclosure_body},
@@ -135,6 +146,7 @@ GOLDENS = {
     "hinged-latch": {"hinge_leaf_a": hinge_leaf_a, "hinge_leaf_b": hinge_leaf_b},
     "lid-thickness-correction": {"corrected_lid": corrected_lid},
     "east-side-mount": {"mount_plate": mount_plate},
+    "pcb-enclosure": {"enclosure_body": pcb_enclosure_body},
 }
 
 

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "printer": "Bambu P1S",
+  "material": "PLA",
+  "nozzle_mm": 0.4,
+  "intent": "An open-top enclosure body that holds a 60 x 40 x 1.6 mm PCB on four M3 standoffs, with 1 mm clearance to the walls and above the tallest component and a USB opening in the east wall. Outer size follows from the PCB.",
+  "planning_notes": "PCB keep-out: x -30..30, y -20..20, z 7..20.6 (board 7..8.6, components to 20.6). Outer 66 x 46 x 21.6 = PCB + 1 mm clearance + 2 mm walls; height = floor 2 + standoff 5 + board 1.6 + components 12 + clearance 1.",
+  "coordinate_frame": {"east": "+x", "north": "+y", "up": "+z"},
+  "bom": [{"item": "screw", "spec": "M3", "qty": 4, "parts": ["enclosure_body"], "note": "PCB to standoffs"}],
+  "parts": [
+    {
+      "id": "enclosure_body",
+      "description": "Open-top box with four PCB standoffs and a USB opening",
+      "dimensions": {
+        "w_mm": 66,
+        "d_mm": 46,
+        "h_mm": 21.6
+      },
+      "interfaces": [
+        {
+          "type": "port_cutout",
+          "name": "usb",
+          "wall": "east",
+          "position_mm": [
+            32,
+            0,
+            10.6
+          ],
+          "size_mm": [
+            10,
+            4
+          ],
+          "through_count": 1
+        }
+      ],
+      "probes": [
+        {
+          "kind": "empty_at",
+          "p": [
+            0,
+            0,
+            7.8
+          ],
+          "label": "PCB keep-out stays empty"
+        }
+      ],
+      "blocks_needed": [
+        "hollow_box",
+        "pcb_standoff",
+        "port_cutout"
+      ],
+      "engineering_rationale": "no load-bearing features (passive enclosure shell, no declared load)"
+    }
+  ],
+  "constraints": {
+    "wall_min_mm": 1.2,
+    "overhang_max_deg": 50,
+    "dimension_tolerance_mm": 0.5
+  }
+}
