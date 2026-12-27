@@ -500,7 +500,7 @@ def render_markdown(scorecard: dict) -> str:
     return "\n".join(lines)
 
 
-def generate_case(case: str, run_dir: Path, timeout_s: int) -> None:
+def generate_case(case: str, run_dir: Path, timeout_s: int, plugin_dir: Path | None = None) -> None:
     """Run `claude -p` for one case in its own working directory (costs tokens).
 
     When the case directory has a `seed/` subdirectory (a prior round's accepted
@@ -555,9 +555,12 @@ def generate_case(case: str, run_dir: Path, timeout_s: int) -> None:
             f"{request}"
         )
     shutil.copyfile(SKILL_CONFIG_SRC, case_run_dir / "skill_config.json")
+    cmd = ["claude", "-p", prompt, "--dangerously-skip-permissions", "--output-format", "json"]
+    if plugin_dir:
+        cmd += ["--plugin-dir", str(plugin_dir.resolve())]
     try:
         proc = subprocess.run(
-            ["claude", "-p", prompt, "--dangerously-skip-permissions", "--output-format", "json"],
+            cmd,
             cwd=case_run_dir,
             timeout=timeout_s,
             check=False,
@@ -600,6 +603,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--generate-timeout", type=int, default=3600)
     parser.add_argument(
+        "--plugin-dir", type=Path, help="load cq-design from this checkout (claude --plugin-dir)"
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help="regenerate cases even if a prior run already produced artifacts",
@@ -621,7 +627,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"skipping {case}: already has produced artifacts (use --force to redo)")
                 continue
             print(f"generating {case} ...")
-            generate_case(case, run_dir, args.generate_timeout)
+            generate_case(case, run_dir, args.generate_timeout, args.plugin_dir)
 
     prices = load_prices()
     case_results = [score_case(case, run_dir, prices) for case in cases]

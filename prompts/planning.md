@@ -38,7 +38,7 @@ a `profile.json` default, a deliberately empty optional field -- plus any
 compensating measure; (b) invariants binding more than one part that no per-part field can
 hold (shared frame anchors, a dimension in one part fixed by another, and why they must
 agree); (c) the assembly procedure (order and direction of assembly, assembly-access
-features). Nothing else -- non-printed hardware goes in `bom` (rule 3b), not here.
+features); (d) internal components and their keep-out volumes (rule 2b). Nothing else -- non-printed hardware goes in `bom` (rule 3b), not here.
 
 ## Rules
 
@@ -48,6 +48,15 @@ features). Nothing else -- non-printed hardware goes in `bom` (rule 3b), not her
 
 2. **Decompose into the simplest printable parts.** A body + lid beats one complex part;
    prefer parts that print without supports.
+
+2b. **Internal components come first.** When the request puts a component inside the print
+    (PCB, battery, connector, display, motor), work outwards from it, in this order:
+    (1) list every component and its keep-out volume (body plus clearance and plug/tool
+    access, dimensions per rule 1) in `planning_notes`; (2) place its mounts/standoffs and
+    `port_cutout`/`clearance_opening` interfaces from those volumes; (3) only then size shell
+    and lid around that envelope. Never pick the shell size first. Author at least one
+    `empty_at` probe (rule 17) inside each keep-out volume on every part whose material
+    could intrude into it.
 
 2a. **Use the user's own words for names.** A part or feature the user named keeps that
     word as its `id` / `interfaces[].name`, normalized only mechanically (lowercase,

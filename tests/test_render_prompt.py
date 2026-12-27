@@ -250,6 +250,9 @@ def test_render_planning_fresh_plan_lists_inventory_and_archetypes(tmp_path):
     assert "## Print Orientation" in text
     assert "## Vase Mode" not in text
     assert "Every unprobed request dimension becomes an authored probe" in text
+    rule = " ".join(text.split("2b. **Internal components come first.**")[1].split()[:120])
+    assert rule.index("keep-out volume") < rule.index("standoffs") < rule.index("size shell")
+    assert "`empty_at` probe" in rule
     assert '"kind": "solid_at"' in text and '"kind": "empty_at"' in text
 
 
