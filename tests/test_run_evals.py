@@ -450,6 +450,20 @@ def test_generate_prompt_only_changes_for_expect_cases(tmp_path, monkeypatch):
     assert "`clarification`" not in prompts["wall-hook"]
 
 
+def test_generate_passes_plugin_dir(tmp_path, monkeypatch):
+    cmds = []
+
+    def fake_run(cmd, **kw):
+        cmds.append(cmd)
+        raise subprocess.TimeoutExpired(cmd, 1)
+
+    monkeypatch.setattr(run_evals.subprocess, "run", fake_run)
+    run_evals.generate_case("wall-hook", tmp_path, 1)
+    run_evals.generate_case("wall-hook", tmp_path, 1, tmp_path)
+    assert "--plugin-dir" not in cmds[0]
+    assert cmds[1][-2:] == ["--plugin-dir", str(tmp_path.resolve())]
+
+
 def test_wall_s_total_from_envelope(tmp_path):
     (tmp_path / "cost.json").write_text(json.dumps({"duration_ms": 90000}), encoding="utf-8")
     assert run_evals.read_wall_s_total(tmp_path) == 90.0
