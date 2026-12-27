@@ -160,6 +160,12 @@ constant each, ending the line with an origin tag: `# user`, `# researched: <sou
 every dimension: Phase 2 plan params are expressions over these names, so editing a
 constant here reaches the build. Skip only when there are none.
 
+The tag also says what the skill may change by itself (optimization, gate fixes,
+escalations): `design choice` is free; `user`, `researched` and `assumed` are fixed and
+change only on the user's word. After the tag, `, range <lo>..<hi>` lets the skill move a
+value inside that window (`plan.py validate` rejects one outside it), `, free` or
+`, fixed` override the default.
+
 ```python
 """Real-world measurements and design allowances; plan params are expressions over these."""
 

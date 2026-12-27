@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "printer": "Bambu P1S",
+  "material": "PLA",
+  "nozzle_mm": 0.4,
+  "intent": "A flat rectangular plate with a single round through hole placed off-centre at the requested distances from the left and front edges. Printed flat on its underside.",
+  "parts": [
+    {
+      "id": "offset_hole_plate",
+      "description": "Plate 80x50x5 with one d6.5 through hole",
+      "dimensions": {
+        "w_mm": 80,
+        "d_mm": 50,
+        "h_mm": 5
+      },
+      "interfaces": [
+        {
+          "type": "screw_mount",
+          "name": "hole",
+          "description": "Through hole",
+          "position_mm": [
+            -23,
+            -12,
+            2.5
+          ],
+          "diameter_mm": 6.5,
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "through_count": 1
+        }
+      ],
+      "blocks_needed": [
+        "box",
+        "cylinder"
+      ]
+    }
+  ],
+  "constraints": {
+    "wall_min_mm": 1.2,
+    "overhang_max_deg": 50,
+    "dimension_tolerance_mm": 0.5
+  }
+}

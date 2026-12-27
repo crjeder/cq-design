@@ -143,6 +143,10 @@ def validate_plan(
     consts = plan_params.load_constants(Path(plan_path).resolve().parent / "parameters.py")
     _, param_errors = plan_params.resolve_plan(plan, consts)
     errors.extend(param_errors)
+    stale, expr_errors = plan_params.sync_exprs(copy.deepcopy(plan), consts)
+    errors.extend(f"{s} (run plan.py validate --sync)" for s in stale)
+    errors.extend(expr_errors)
+    errors.extend(plan_params.check_ranges(Path(plan_path).resolve().parent / "parameters.py"))
     errors.extend(_check_instances(plan, inventory_path))
     errors.extend(_check_archetypes(plan, archetypes_path))
     errors.extend(_check_unions(plan))
@@ -1706,7 +1710,23 @@ def _report_changed_params(plan_path: str, plan: dict[str, Any]) -> None:
     store.write_text(json.dumps(new, indent=2), encoding="utf-8")
 
 
+def _sync_plan(plan_path: str) -> None:
+    """Rewrite the plan's expression-bound dimensions and positions from parameters.py."""
+    plan = _load_json(plan_path)
+    consts = plan_params.load_constants(Path(plan_path).resolve().parent / "parameters.py")
+    stale, _ = plan_params.sync_exprs(plan, consts)
+    if not stale:
+        return
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump(plan, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    for line in stale:
+        print(f"Synced: {line}")
+
+
 def _cmd_validate(args: argparse.Namespace) -> int:  # noqa: C901, PLR0912
+    if args.sync:
+        _sync_plan(args.plan)
     errors = validate_plan(args.plan, args.inventory, args.archetypes)
     if errors:
         print(f"BUILD_PLAN validation FAILED ({len(errors)} error(s)):")
@@ -1820,6 +1840,11 @@ def main(argv: list[str] | None = None) -> int:
             "pre-export run, once every part has been authored; the Phase 2 run omits "
             "this flag since no part has a rationale yet."
         ),
+    )
+    vp.add_argument(
+        "--sync",
+        action="store_true",
+        help="Rewrite dimensions_expr / interfaces[].expr numbers from parameters.py first",
     )
     vp.set_defaults(func=_cmd_validate)
 

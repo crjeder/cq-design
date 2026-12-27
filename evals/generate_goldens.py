@@ -131,6 +131,11 @@ def pcb_enclosure_body():
     return body.cut(usb)
 
 
+def offset_hole_plate():
+    plate = cq.Workplane("XY").box(80, 50, 5, centered=(True, True, False))
+    return plate.faces(">Z").workplane().center(-23, -12).hole(6.5)
+
+
 # case name -> {part_id: builder}
 GOLDENS = {
     "enclosure-body": {"enclosure_body": enclosure_body},
@@ -139,6 +144,7 @@ GOLDENS = {
     "l-bracket": {"l_bracket": l_bracket},
     "adapter-ring": {"adapter_ring": adapter_ring},
     "boss-plate": {"boss_plate": boss_plate},
+    "offset-hole-plate": {"offset_hole_plate": offset_hole_plate},
     "wall-hook": {"wall_hook": wall_hook},
     "u-clip": {"u_clip": u_clip},
     "phone-stand": {"phone_stand": phone_stand},

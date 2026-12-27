@@ -458,3 +458,10 @@ def test_research_and_sourcing_accept_haiku(tmp_path, monkeypatch, capsys, kind,
     assert rp.main([kind, flag, "in.txt", "--out", "out.txt"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["model"] == "claude-haiku-5-5" and out["agent_model"] == "haiku"
+
+
+def test_builder_prompt_carries_reconciliation_rule():
+    plan, part = _plan()
+    text, _ = rp.render_builder(plan, part, None, None)
+    assert "quote the value from tool output" in text
+    assert "never `passed` while a" in text

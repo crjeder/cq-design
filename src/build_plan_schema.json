@@ -115,6 +115,16 @@
               "h_mm": {"type": "number", "exclusiveMinimum": 0}
             }
           },
+          "dimensions_expr": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Expressions over parameters.py constants that own the matching dimensions value; plan.py validate --sync rewrites the number",
+            "properties": {
+              "w_mm": {"type": "string"},
+              "d_mm": {"type": "string"},
+              "h_mm": {"type": "string"}
+            }
+          },
           "interfaces": {
             "type": "array",
             "description": "Physical connection points with external objects",
@@ -127,6 +137,20 @@
                   "description": "Interface category (port_cutout, screw_mount, pcb_mount, snap_fit, etc.)"
                 },
                 "description": {"type": "string"},
+                "expr": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "Expressions over parameters.py constants that own position_mm (per axis, a number or a string) and diameter_mm",
+                  "properties": {
+                    "position_mm": {
+                      "type": "array",
+                      "items": {"type": ["string", "number"]},
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "diameter_mm": {"type": "string"}
+                  }
+                },
                 "name": {
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_]*$",

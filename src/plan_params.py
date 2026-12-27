@@ -11,6 +11,7 @@ import copy
 import hashlib
 import json
 import operator
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -82,6 +83,63 @@ def load_constants(path: Path) -> dict[str, float]:
     return consts
 
 
+_RANGE = re.compile(r"\brange\s+(-?\d+(?:\.\d+)?)\s*\.\.\s*(-?\d+(?:\.\d+)?)")
+
+
+def check_ranges(path: Path) -> list[str]:
+    """Errors for constants outside the `range lo..hi` their comment declares."""
+    consts = load_constants(path)
+    if not consts:
+        return []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    errors = []
+    for node in ast.parse("\n".join(lines)).body:
+        if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
+            continue
+        name = getattr(node.targets[0], "id", None)
+        match = _RANGE.search(lines[(node.end_lineno or node.lineno) - 1].partition("#")[2])
+        if name not in consts or not match:
+            continue
+        lo, hi = float(match[1]), float(match[2])
+        if not lo <= consts[name] <= hi:
+            errors.append(f"parameters.py {name} = {consts[name]} is outside its range {lo}..{hi}")
+    return errors
+
+
+def _expr_slots(plan: dict):
+    """(label, container, key, expr) for every `dimensions_expr` / interface `expr` value."""
+    for part in plan.get("parts", []):
+        pid = part.get("id")
+        for key, expr in (part.get("dimensions_expr") or {}).items():
+            yield f"Part '{pid}' dimensions.{key}", part["dimensions"], key, expr
+        for i, itf in enumerate(part.get("interfaces") or []):
+            label = f"Part '{pid}' interface '{itf.get('name', i)}'"
+            for key, expr in (itf.get("expr") or {}).items():
+                if key == "position_mm":
+                    position = itf.setdefault(key, [0, 0, 0])
+                    for axis, item in enumerate(expr):
+                        yield f"{label} position_mm[{axis}]", position, axis, item
+                else:
+                    yield f"{label} {key}", itf, key, expr
+
+
+def sync_exprs(plan: dict, consts: dict[str, float]) -> tuple[list[str], list[str]]:
+    """Set each expression-bound number in `plan` to its value; (stale, errors) messages."""
+    stale: list[str] = []
+    errors: list[str] = []
+    for label, container, key, expr in _expr_slots(plan):
+        try:
+            want = evaluate(expr, consts) if isinstance(expr, str) else expr
+        except PlanParamError as exc:
+            errors.append(f"{label}: {exc}")
+            continue
+        have = container.get(key) if isinstance(container, dict) else container[key]
+        if have is None or abs(have - want) > 1e-6:
+            stale.append(f"{label} = {have} but {expr!r} = {want:g}")
+            container[key] = round(want, 6)
+    return stale, errors
+
+
 def _is_enum_word(value: str, consts: dict[str, float]) -> bool:
     """A bare lowercase word such as "auto" is an enum value, not an expression; constants
     are UPPER_CASE, so a lowercase identifier that is not a known constant stays a string."""
@@ -117,6 +175,12 @@ def resolved_hashes(resolved_plan: dict) -> dict[str, str]:
             for i, b in enumerate(part.get("blocks_needed", []))
             if isinstance(b, dict)
         }
+        # only expression-bound geometry, so plans without it keep their old hashes
+        if part.get("dimensions_expr"):
+            params["#dimensions"] = part.get("dimensions")
+        bound = [i for i in part.get("interfaces") or [] if i.get("expr")]
+        if bound:
+            params["#interfaces"] = bound
         blob = json.dumps(params, sort_keys=True, default=str)
         hashes[part.get("id")] = hashlib.sha256(blob.encode()).hexdigest()[:16]
     return hashes
