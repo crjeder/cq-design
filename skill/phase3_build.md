@@ -117,10 +117,19 @@ For each part in `plan["parts"]`, in order (skip any part with `copy_of`: it has
 
 Preview images stay out of this session unless the user asks you to look at one.
 
+**Reconciliation:** report a part to the user as its assumptions (`decisions`) plus one
+summary line. A dimension you state comes from the contract's `measured` or another tool
+result, never from the plan or a script. While a `measured` line differs from its planned
+value, do not call the part complete.
+
 ## Dimension edits
 
+Change a fixed constant only on the user's word; a free or `range` one (see the Phase 1
+tag rules) you may change yourself, and say so in the next message.
+
 A changed measurement is one `Edit` of its constant in `parameters.py`. Then run
-`plan.py validate BUILD_PLAN.json`: it prints `Resolved params changed for: <parts>`.
+`plan.py validate BUILD_PLAN.json --sync` (`--sync` rewrites the envelope and interface
+numbers bound by `dimensions_expr` / `expr`): it prints `Resolved params changed for: <parts>`.
 Rebuild, re-gate and re-audit only those parts; leave the others untouched. Do not
 hand-edit plan params that are expressions.
 

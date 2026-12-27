@@ -75,7 +75,14 @@ features); (d) internal components and their keep-out volumes (rule 2b). Nothing
    each param that derives from one as an expression over those names
    (`"w": "BASKET_RIM_OD_MM + GROOVE_CLEARANCE_MM"`; numbers, those names, `+ - * / //`,
    parentheses, `min`/`max`/`round` only), not a hand-computed literal. A new allowance
-   becomes a new `# design choice` constant first. A position the script must place a
+   becomes a new `# design choice` constant first. The same holds for envelope and
+   interface numbers that derive from a constant: keep the number and add its expression,
+   `"dimensions_expr": {"w_mm": "TRAY_W_MM + 2 * WALL_MM"}` on the part and
+   `"expr": {"position_mm": ["TRAY_W_MM / 2", 0, 3], "diameter_mm": "SCREW_D_MM"}` on the
+   interface; validation rejects a number that differs. Every new constant takes its
+   mutability from its tag: `user`, `researched` and `assumed` are fixed, `design choice`
+   is free; append `, range <lo>..<hi>` when only that window keeps the design working
+   (`# design choice, range 0.2..0.5`), or `, free` / `, fixed` to override. A position the script must place a
    feature at goes in an `interfaces[]` entry with `position_mm` (feature center) and
    `"instance": "<id>"`; one interface per placed copy, in placement order. Add
    `extents_mm` when it helps the thin-block check. Every hole, slot and cutout interface

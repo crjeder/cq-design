@@ -56,3 +56,27 @@ def test_enum_word_param_left_alone():
     assert not errs and out["parts"][0]["blocks_needed"][0]["params"]["w"] == "auto"
     _, errs = pp.resolve_plan(_plan("NOPE_MM"), C)
     assert errs
+
+
+def test_sync_exprs_rewrites_stale_numbers():
+    plan: dict = {
+        "parts": [
+            {
+                "id": "p",
+                "dimensions": {"w_mm": 10},
+                "dimensions_expr": {"w_mm": "W + 2"},
+                "interfaces": [{"name": "h", "expr": {"position_mm": ["W / 2", 0, 3]}}],
+            }
+        ]
+    }
+    stale, errors = pp.sync_exprs(plan, {"W": 20})
+    assert len(stale) == 3 and not errors
+    assert plan["parts"][0]["dimensions"]["w_mm"] == 22
+    assert plan["parts"][0]["interfaces"][0]["position_mm"] == [10, 0, 3]
+    assert pp.sync_exprs(plan, {"W": 20}) == ([], [])
+
+
+def test_check_ranges(tmp_path):
+    f = tmp_path / "parameters.py"
+    f.write_text("GAP = 0.6  # design choice, range 0.2..0.5\nW = 9  # user\n", encoding="utf-8")
+    assert pp.check_ranges(f) == ["parameters.py GAP = 0.6 is outside its range 0.2..0.5"]

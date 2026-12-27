@@ -25,7 +25,7 @@ def _full(cases):
 
 
 def test_corpus_has_about_ten_cases():
-    assert 8 <= len(CASES) <= 20
+    assert 8 <= len(CASES) <= 25
 
 
 @pytest.mark.parametrize("case", CASES)

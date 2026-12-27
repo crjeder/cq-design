@@ -146,7 +146,14 @@ the script from it; `snapshot compare <a> <b> ...` diffs two of them.
      "b": "tub", "min": 0.15, "max": 0.25}]` (kinds: clearance, overlap, volume).
 5. **Rationale.** If a plan value used in your `engineering_rationale.check` changed,
    recompute the check before returning.
-6. **Return.** Outside a `review:` resume you do not judge the render; a separate auditor does. Report only states
+6. **Reconcile** (once, before `passed`). For every requested dimension, hole count,
+   hole diameter and `interfaces[]` position, quote the value from tool output
+   (`full.geometry`, the step probes, `measure_brep.py measure`), never from the script
+   or the plan. It matches within 0.01 mm (within `tol_mm` when an acceptance statement
+   gives one; a position matches when its plan probe passed). One `measured` line each.
+   Stop there unless one differs: then fix it or return `blocked`, never `passed` while a
+   difference is open.
+7. **Return.** Outside a `review:` resume you do not judge the render; a separate auditor does. Report only states
    seen in a tool result this run, and save your last `step_worker.py run` output to
    `build/{{PART_ID}}.step_report.json` for the audit.
 
@@ -162,6 +169,7 @@ the script from it; `snapshot compare <a> <b> ...` diffs two of them.
   "blocked_reason": null,
   "step_report": "build/{{PART_ID}}.step_report.json",
   "bbox": {"...": "geometry.bbox from the last successful validate"},
+  "measured": ["<quantity>: planned <x>, measured <y> (<tool>)"],
   "preview_paths": ["preview/{{PART_ID}}_preview.png", "preview/{{PART_ID}}_section_x_50mm.png"],
   "placement": {"rotate": [{"axis": "X", "angle_deg": 90}], "translate_mm": [0, 0, 0]},
   "engineering_rationale": "<object or string form, per the part specification>",
@@ -170,6 +178,7 @@ the script from it; `snapshot compare <a> <b> ...` diffs two of them.
 }
 ```
 
+- `summary` and `decisions` are the whole report: one line, plus the assumptions made.
 - `attempts`: the plan revision you built against (1 unless the orchestrator resumed you
   after a plan change); step runs are not attempts.
 - `placement` and `engineering_rationale`: required with `passed`; `null` otherwise.

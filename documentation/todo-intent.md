@@ -24,25 +24,6 @@ Source: SmartAI/Chamfer, CadAgent smart clarification policy.
 - Done when: an eval case with an ambiguous axis shows the assumption in
   `request_log` and the audit can cite it.
 
-### One measured reconciliation pass
-
-Source: SmartAI/Chamfer, rated Medium-High.
-
-- Why: positions were recited from input constants in 21/21 Chamfer runs; open-ended
-  self-verification added 21% cost without correctness. Our parts self-report from
-  their own `PARAMETERS` block.
-- Do: `skill/phase3_build.md` and `prompts/part.md`: replace free-form verification
-  with ONE pass: for every requested dimension, hole count and diameter, and
-  `interfaces[]` position, quote the value from tool output
-  (`run_cadquery_model.py` `geometry`, `feature_presence_check.py`, `measure_stl.py`),
-  never from the script's variables; stop unless a mismatch appears; no completion
-  claim while a discrepancy is open. Also bound the per-part completion report to
-  assumptions plus one summary line (output-token economy). Pairs with item 5.
-- Test: `tests/test_render_prompt.py` asserts the rule text is in the rendered
-  builder prompt; add one eval case whose request has a numeric position the author
-  could mis-recite.
-- Done when: the rendered prompts carry the rule and the eval case passes.
-
 ### Intent as invariant
 
 Question resolved 2026-08-29: yes, adopting the OpenSpec-style flow (user
@@ -94,5 +75,4 @@ advisory to blocking (eval-gated), and the ambiguity re-audit of mid-build corre
 
 ### Fixed geometry and testable statements
 
-the skill should have a way to distinguish between geometry which is fixed and one that is flexible and can be changed by the skill any time e. g. during optimization
 - [ ] generate testable statements from user intent (different agent then planer)
