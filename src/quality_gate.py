@@ -1305,7 +1305,7 @@ def _is_hinge_associated_union(plan: dict, union_id: str) -> bool:
 
 def _run_hinge_guard_stage(plan: dict, script_path: str) -> list[dict]:
     """Flag a hinge-associated union whose script builds a boolean union but never calls
-    `verify_seated`/`verify_backed`/`pin_hinge` (advisory).
+    `verify_seated`/`verify_backed`/`pin_hinge` (blocking).
 
     Makes a pre-existing, hand-rolled revolute-hinge script's missing guard visible even
     though it was never re-authored under the guard's own rule (see hinge-guard-lint spec).
@@ -1349,7 +1349,7 @@ def _run_hinge_guard_stage(plan: dict, script_path: str) -> list[dict]:
     return [
         make_issue(
             "hinge_guard",
-            "warning",
+            "error",
             "hinge_guard_missing",
             f"Union(s) {', '.join(hinge_unions)} are hinge-associated (a revolute "
             "kinematics moving_union or a pin_hinge joints member) but the script has "
