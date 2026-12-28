@@ -83,19 +83,53 @@ passing the render output's `agent_model` as the Agent tool's `model`. It return
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/web_result.py" validate --kind research build/research_result.json
 ```
 
-Build the dimension table, `parameters.py` and every later step from `data` only, and show
-the user `display_markdown`. `notes` are display-only: never copy them into `known_context.md`,
+Write `parameters.py` (below) from `data` only, and show the user `display_markdown`. `notes` are display-only: never copy them into `known_context.md`,
 `BUILD_PLAN.json`, a prompt or a script. On `success: false`, resume the same agent once with
 the `errors`; if the second result also fails, proceed as if nothing was found.
+
+## parameters.py
+
+Before the exit checkpoint, write `parameters.py` at the project root: every real-world
+measurement the design rests on (research rows and user-stated values), one constant each,
+with the comment `# <origin>: <how>`. It is the single source of every dimension: the table
+you show is its rows, corrections edit it, and Phase 2 plan params are expressions over its
+names. Skip only when there are none.
+
+| Origin | `<how>` |
+|---|---|
+| `user` | how it was measured or stated, e.g. `caliper at grip` |
+| `researched` | a validated `source_urls` entry, then `confirmed`, `single-source` or `conflict` |
+| `assumed` | the basis of the guess |
+| `design choice` (Phase 2 only) | optional |
+
+A value still unresolved is `-1`; none may remain at approval.
+
+**Do not guess a real object.** A dimension of an existing object the part must fit, that
+no source gives, is asked of the user ("please measure ..."). Write a guess for it only
+after they approve the value, tagged `assumed`.
+
+The tag also says what the skill may change by itself (optimization, gate fixes,
+escalations): `design choice` is free; `user`, `researched` and `assumed` are fixed and
+change only on the user's word. After `<how>`, `, range <lo>..<hi>` lets the skill move a
+value inside that window (`plan.py validate` rejects one outside it), `, free` or
+`, fixed` override the default.
+
+```python
+"""Real-world measurements and design allowances; plan params are expressions over these."""
+
+TV_BASE_WIDTH_MM = 385.0   # user: tape measure
+IPHONE_15_PRO_WIDTH_MM = 70.6  # researched: apple.com/iphone-15-pro/specs, confirmed
+HANDLE_DIAMETER_MM = 24.0  # assumed: typical broom handle, user approved
+```
 
 ## Exit checkpoint
 
 One message, one approval, covering (the `dimensions_approved` milestone is written only
 after all four are approved):
 
-1. **Dimension table** -- the research rows (omit when nothing was looked up), with every
-   `conflict`/`missing` row resolved with the user or converted to `assumed` (a concrete
-   value the user accepts).
+1. **Dimension table** -- the rows of `parameters.py` (omit when there are none): constant,
+   value (mm), origin, source. Every `-1` is resolved with the user before approval, by a
+   value they give or an `assumed` one they accept; write each answer into the file.
 2. **Reformulation** -- prose stating: what is built and why; the confirmed reading of any
    ambiguous shape; every mating fit type; every assumption with its value; the
    `sketches/` path of each image used; and, when the user's compass words imply a
@@ -124,8 +158,7 @@ after all four are approved):
    by the oracle agent from the reformulation alone (it never sees the plan). Before the
    checkpoint, write the draft reformulation to `build/reformulation.md`, and write
    `build/oracle_request.md`: the user's original request, the draft reformulation
-   (labelled as such), and the dimension table with the `parameters.py` constant name each
-   row will get. Render:
+   (labelled as such), and the dimension table (with its `parameters.py` constant names). Render:
    ```bash
    uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/render_prompt.py" oracle \
        --request-file build/oracle_request.md
@@ -151,30 +184,9 @@ clarification entries at that point, the planner also sets `intent_ts` and
 `acceptance_ts` to the newest entry's `ts`; with only an `initial` entry, no stamp is
 needed.
 
-## At approval
+## After approval
 
-In the same turn, write `parameters.py` at the project root: every real-world measurement
-the design rests on (table rows with their status, and user-stated values), one commented
-constant each, ending the line with an origin tag: `# user`, `# researched: <source>` (cite a validated `source_urls` entry),
-`# assumed`, or (Phase 2 only) `# design choice`. `parameters.py` is the single source of
-every dimension: Phase 2 plan params are expressions over these names, so editing a
-constant here reaches the build. Skip only when there are none.
-
-The tag also says what the skill may change by itself (optimization, gate fixes,
-escalations): `design choice` is free; `user`, `researched` and `assumed` are fixed and
-change only on the user's word. After the tag, `, range <lo>..<hi>` lets the skill move a
-value inside that window (`plan.py validate` rejects one outside it), `, free` or
-`, fixed` override the default.
-
-```python
-"""Real-world measurements and design allowances; plan params are expressions over these."""
-
-TV_BASE_WIDTH_MM = 385.0   # user
-IPHONE_15_PRO_WIDTH_MM = 70.6  # researched: apple.com/iphone-15-pro/specs, confirmed vs. gsmarena.com
-HANDLE_DIAMETER_MM = 24.0  # assumed
-```
-
-Then always append the milestone, even when nothing was looked up (resume keys on it).
+Always append the milestone, even when nothing was looked up (resume keys on it).
 When `parameters.py` was skipped, use the text `"nothing sourced, no parameters.py"`:
 ```bash
 uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/pipeline.py" advance \
