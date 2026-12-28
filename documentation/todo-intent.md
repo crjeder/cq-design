@@ -1,6 +1,6 @@
 # Intent, assumptions and clarification -- details
 
-Tasks: [TODO.md](../TODO.md#4-intent-assumptions-and-clarification).
+Tasks: [TODO.md](../TODO.md).
 
 ### Assumption pinning
 

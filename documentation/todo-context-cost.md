@@ -1,6 +1,6 @@
 # Context, cost and performance -- details
 
-Tasks: [TODO.md](../TODO.md#5-context-cost-and-performance).
+Tasks: [TODO.md](../TODO.md).
 
 ### Context creep restructure
 
@@ -61,7 +61,7 @@ Per domain, what already exists:
   cover this; the multi-union/thin-wall checks go beyond what the doc
   describes.
 - **Visual verification**: `preview.py`/`render_preview.py` +
-  `reference/Visual Review Checklist.md`, applied at both progressive-build
+  the visual review checklist (no longer in the repo), applied at both progressive-build
   and autonomous-audit checkpoints (`skill/phase3_build.md` Step 4).
 
 Remaining gap, the doc's failure-mode-table row "Fillet & Chamfer Crashes --

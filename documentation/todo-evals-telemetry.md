@@ -1,6 +1,6 @@
 # Evals, telemetry and failure mining -- details
 
-Tasks: [TODO.md](../TODO.md#2-evals-telemetry-and-failure-mining). Items come from the related-project survey ([related_projects.md](related_projects.md)); each is one openspec change with one runnable test. Item 1 produces the evidence item 2 needs.
+Tasks: [TODO.md](../TODO.md). Items come from the related-project survey ([related_projects.md](related_projects.md)); each is one openspec change with one runnable test. Item 1 produces the evidence item 2 needs.
 
 ### Test cases to add
 

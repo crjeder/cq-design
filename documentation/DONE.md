@@ -9,11 +9,11 @@
       `fix-orientation-bintools-deepcopy` (`placement.apply_cq` uses `BRepBuilderAPI_Transform`);
       specs `shape-transform-safety` and `model-export`. Known gap: a part script importing
       `cq_warehouse` directly (bypassing `blocks.hardware`) re-installs the patch.
-- [x] consolidate tasks / ideas from `Block_Sources.md`, `market_research.md`, `occ-error.md`
+- [x] consolidate tasks / ideas from `reference/Block_Sources.md`, `occ-error.md`
       and `README.md` into `TODO.md` (here). DONE: README's `Related projects` table moved to
       `info/related_projects.md` (status/relevance column dropped -- that tracking lives here);
-      gaps found in `Block_Sources.md` (cq_gears/cqMore/cqterrain, PartCAD) and `occ-error.md`
-      (the OCC deepcopy crash) added below as new items. `market_research.md`'s ideas were
+      gaps found in `reference/Block_Sources.md` (cq_gears/cqMore/cqterrain, PartCAD) and `occ-error.md`
+      (the OCC deepcopy crash) added below as new items. The market research ideas were
       already fully reflected in the "From market research" section further down.
 - [x] optimize `CLAUDE.md` it's to heavy
 - [x] "write early": cheaper resumption after interrupt (e. g. out "Usage limit reached") --
@@ -221,8 +221,8 @@
       otherwise), backed by a new `reference/Engineering Design Rules.md` (material
       constants, snap-fit strain formula, rib/boss/gusset ratios) wired into Phase 3's
       substitution table, plus new "Engineering rows" in
-      `reference/Visual Review Checklist.md`. Section 4 (eval-corpus A/B run,
-      `IMPROVEMENT_PLAN.md` update) still open. `eval-geometric-part-matching`
+      the visual review checklist (no longer in the repo). Section 4 (eval-corpus A/B run,
+      IMPROVEMENT_PLAN.md update (file no longer in the repo)) still open. `eval-geometric-part-matching`
       (2026-07-29) fixed the scorer's part-correspondence bug so an A/B is finally
       trustworthy, but the three run directories on disk (`baseline-pre-claude5`,
       `before-citation`, `after-citation`) are not that A/B -- `before-citation`/
@@ -285,7 +285,7 @@
       (replaced by motion-agnostic `joint_axis`).
 - [x] preview: cross-section previews wired into workflow. The `--cross-sections`
       flag now renders a 3x3 grid (6 exterior + 3 interior section views) as the
-      default for whole-part validation. Visual Review Checklist extended with
+      default for whole-part validation. visual review checklist (no longer in the repo) extended with
       items 8-10 (hollow/wall integrity, internal features, unintended voids) to
       exploit the interior views. (DONE: PR #39).
 - [x] gate: enforce `reference/FDM 3D Print Design Guidelines.md`'s "Chamfer /

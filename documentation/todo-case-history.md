@@ -81,7 +81,7 @@ the rendered preview shows it, which is why it survived to round 9. (2)
 `script_lint`'s AST pass cannot catch it either: `car_box` is a script-local
 helper, so the checker would have to know that args 5+6 form a Z-band and that
 the same name feeds a `circle()` center. (3) The tractable fix is the
-`anchor()`/`place_at()` API in [BOSL2 attachables](#bosl2-attachables) -- make
+`anchor()`/`place_at()` API in [BOSL2-style anchors](todo-joints.md#bosl2-style-anchors) -- make
 "tangent of this body" the only way to express the join, so center-as-edge
 cannot be typed. A cheap partial detector: after a union, flag when an added
 body's overlap with the existing solid exceeds ~20% of its own volume (here the

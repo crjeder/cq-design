@@ -10,7 +10,7 @@ actually shipped, cross-checked against `TODO.md`/`documentation/DONE.md`
 this repo traces to it, not just an idea that was considered.
 
 Integration-strategy vocabulary (`TODO.md` [Integration
-strategies](../TODO.md#integration-strategies)):
+strategies](related_projects.md#integration-strategies)):
 - **reimplement** -- own code; no upstream updates.
 - **pinned dep** -- declared `uv` dependency, updated via `uv lock --upgrade-package`.
 - **vendored snapshot** -- upstream doc/source copied in with recorded SHA; manual refresh.
@@ -68,7 +68,7 @@ Noncommercial, so pinning or vendoring it would be license-incompatible.
 underlying orientation-scoring *formulas* (not copyrightable) from a
 clean-room reading of the published algorithm description, with independently
 derived constants -- no GPL source or verbatim tuned values were copied. See
-`TODO.md`'s [Print orientation Tweaker-3](../TODO.md#print-orientation-tweaker-3)
+`TODO.md`'s [Print orientation Tweaker-3](related_projects.md#print-orientation-tweaker-3)
 entry for the full strategy rationale.
 
 ## 3. Not credited here

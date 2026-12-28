@@ -1,6 +1,6 @@
 # Import, export and materials -- details
 
-Tasks: [TODO.md](../TODO.md#10-import-export-and-materials).
+Tasks: [TODO.md](../TODO.md).
 
 ### Export print-plate structure
 

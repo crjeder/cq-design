@@ -1,6 +1,6 @@
 # Joints, kinematics and anchors -- details
 
-Tasks: [TODO.md](../TODO.md#7-joints-kinematics-and-anchors).
+Tasks: [TODO.md](../TODO.md).
 
 ### Kinematic ground plane
 

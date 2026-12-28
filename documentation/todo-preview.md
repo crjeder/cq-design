@@ -1,6 +1,6 @@
 # Preview and visual review -- details
 
-Tasks: [TODO.md](../TODO.md#6-preview-and-visual-review).
+Tasks: [TODO.md](../TODO.md).
 
 ### Preview ideas
 

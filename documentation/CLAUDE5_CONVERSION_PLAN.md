@@ -3,6 +3,7 @@
 Adapt cq-design's prompts, review loops, and model routing to the Claude 5 family
 (Fable 5 / Opus 5 / Sonnet 5). Written 2026-07-28; detailed enough to execute in a
 later session with Sonnet 5 or Opus 5.
+Note: IMPROVEMENT_PLAN.md is no longer in the repo; its items are referenced below by number only.
 
 ## Why the 5 series needs different prompting (source: Anthropic migration guide)
 
@@ -35,9 +36,9 @@ Model IDs for this conversion: `claude-opus-5`, `claude-sonnet-5`,
 `claude-fable-5`. Pricing (per MTok in/out): Opus 5 $5/$25, Sonnet 5 $3/$15
 (intro $2/$10 through 2026-08-31), Fable 5 $10/$50, Haiku 4.5 $1/$5.
 
-## Relationship to IMPROVEMENT_PLAN.md
+## Relationship to IMPROVEMENT_PLAN (no longer in the repo)
 
-Do NOT finish IMPROVEMENT_PLAN.md first. Three of its five open items are the
+Do NOT finish IMPROVEMENT_PLAN (no longer in the repo) first. Three of its five open items are the
 same work as this conversion and should land inside it:
 
 | IMPROVEMENT_PLAN item | Fold into | Why |
@@ -48,7 +49,7 @@ same work as this conversion and should land inside it:
 | 5 section 4 (engineering-hooks A/B) | C7 | Run the A/B on the 5-series baseline, not the old one, or the measurement is wasted |
 | 9 (typed OCC errors) | independent | Pure Python change, no prompting interaction; do whenever |
 
-After this plan lands, update IMPROVEMENT_PLAN.md statuses for 5, 10, 14, 15.
+After this plan lands, update IMPROVEMENT_PLAN (no longer in the repo) statuses for 5, 10, 14, 15.
 
 ## Execution model
 
@@ -207,7 +208,7 @@ filter downstream") is the rationale for finishing item 10 now:
    back into the inline part-loop fix path in `skill/phase3_build.md` (the
    orchestrating Claude fixes with full context instead of a cold `claude -p`).
    Keep `_call_claude` for explicit `--fix` runs.
-2. Visual review checklist (`reference/Visual Review Checklist.md`): rewrite
+2. Visual review checklist (the visual review checklist (no longer in the repo)): rewrite
    filtering instructions to coverage-first: "Report every discrepancy you see
    with a confidence and severity; do not withhold low-confidence findings -
    the fix decision filters, not the review." Severity-filtered review prompts

@@ -566,7 +566,7 @@ assembly abstraction conflicts with this skill's direct-Workplane block
 pattern. Not adopted.
 
 #### cqterrain
-https://github.com/medicationforall/cqterrain: `documentation/Block_Sources.md`, rated High usability
+https://github.com/medicationforall/cqterrain: `reference/Block_Sources.md`, rated High usability
 
 #### partcad
 `partcad/partcad` (`documentation/related_projects.md`) -- package manager
@@ -710,7 +710,7 @@ validity check overlaps what `cq_verify.py`/`script_lint.py` already do at
 construction time, so it wouldn't add a new failure class here.
 
 ### Market research survey
-`documentation/market_research.md`: recent LLM-CAD / parametric /
+Recent LLM-CAD / parametric /
 FDM-printability projects surveyed 2023-2026. The central finding: LLM-CAD
 tools stop at "valid geometry" while printability work (support,
 orientation, self-supporting design) lives in separate pipelines -- bridging

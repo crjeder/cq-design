@@ -5,7 +5,7 @@ does, where it demonstrably fails, and what outside work is worth adapting. Stat
 adoption tracking lives in `TODO.md` (section "From intent-recognition research"), not
 here -- this is the survey and the reasoning behind each proposed item.
 
-Surveyed 2026-08. Related surveys: `market_research.md` (LLM-CAD / printability),
+Surveyed 2026-08. Related surveys:
 `related_projects.md` (per-project adoptable ideas), `Knowledge Domains.md` (which
 already names "Geometric Intent Disambiguation" as a required domain without saying
 how to implement it).
@@ -54,7 +54,7 @@ separate, each maps to a different existing mechanism in this repo.
 | `request_log` | Verbatim user wording, append-only, never rewritten; typed `initial` / `clarification` / `correction`; optional `images` for sketches | `src/build_plan_schema.json`, `src/request_log_search.py`, `openspec/specs/request-log/` |
 | `intent`, `pose_intent`, `optimize_for`, `review_policy` | Intent mapped *into* structured plan fields. `prompts/planning.md` rules 10-11a are literally intent-mapping rules ("Map intent: load-bearing/structural -> `strength`") | `prompts/planning.md`, `src/build_plan_schema.json` |
 | Section-selection tiers | The one place a `request_log` `kind` already drives behaviour: interfaces matching a `clarification` entry outrank `correction`, which outranks the rest, when choosing `--extra-section` cuts | `skill/phase3_build.md` Step 3 |
-| Implementation audit | Fresh-context render-vs-plan review, question-driven, one question per interface / block / union | `skill/phase3_build.md`, `reference/Visual Review Checklist.md` |
+| Implementation audit | Fresh-context render-vs-plan review, question-driven, one question per interface / block / union | `skill/phase3_build.md`, the visual review checklist (no longer in the repo) |
 
 Read together: recording is solid, elicitation is narrow, classification is absent,
 verification points at the plan rather than the request.
@@ -190,7 +190,7 @@ render satisfy the user's own words?" Findings land in the existing `findings` a
 `severity: advisory` unless they also fail a checklist question.
 
 Lands in: `skill/phase3_build.md` (Implementation audit prompt contents),
-`reference/Visual Review Checklist.md` (a new question class),
+the visual review checklist (no longer in the repo) (a new question class),
 `openspec/specs/subagent-orchestration/`.
 
 Watch out for: false positives. Intent-match judgments are softer than geometry checks,

@@ -1,6 +1,6 @@
 # Parametric sources and block library -- details
 
-Tasks: [TODO.md](../TODO.md#8-parametric-sources-and-block-library).
+Tasks: [TODO.md](../TODO.md).
 
 ### Parameter Sets
 
