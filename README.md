@@ -320,7 +320,8 @@ The per-part and whole-model checks (`edge_treatment_check`, `feature_presence_c
 ### Measuring and comparing
 
 **`measure_stl.py <stl>`**: `--min-radius MM` (1.0), `--min-area MM2` (5.0), `--thin-max MM` (2.0), `--line-width MM` (0.42).
-**`diff_models.py <a> <b>`**: `--png FILE` (diff image), `--tol` (relative volume tolerance for "identical", default 1e-6).
+**`diff_models.py <a> <b>`**: `--png FILE` (picture: A, B with faces red where volume was lost and green where it was gained, close-up), `--glb FILE` (the coloured B as a 3D file), `--tol` (relative volume tolerance for "identical", default 1e-6). Changes under 0.05 mm stay gray; an open mesh is still drawn, uncoloured.
+**`part_diff.py build/<part>.py`**: the same diff against the version of the part you last saw, into `preview/<part>_diff.png` and `.glb`; `--accept` also marks the script `accepted`.
 
 ### Prompts, logs, and housekeeping
 

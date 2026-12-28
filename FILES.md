@@ -81,7 +81,8 @@ Repository layout, one line per file. Full per-script contract detail lives in
     measure_stl.py           # Geometry feature extractor (trimesh + numpy)
     fetch_stl.py             # Bounded reference-STL download into build/refs/
     web_result.py            # Validates sourcing/research agent JSON; typed data + display table
-    diff_models.py           # Two-STL diff: volume summary JSON + gray/red/green diff PNG (trimesh + manifold3d)
+    diff_models.py           # Two-STL diff: volume summary JSON + PNG/GLB of B with faces red (volume lost) / green (gained)
+    part_diff.py             # Diff of a part against the version the user last saw (stored mesh); --accept also marks it
     preview.py               # CadQuery tessellation + z-buffered preview renderer
     zbuffer.py               # numpy z-buffer rasterizer + orthographic camera (no OpenGL)
     render_preview.py        # Subprocess entry point for preview.py
@@ -173,6 +174,7 @@ Repository layout, one line per file. Full per-script contract detail lives in
     test_sbom.py                     # documentation/SBOM.md vs pyproject deps + section-2 paths -- fast, no CadQuery
     test_script_lint.py              # AST pre-flight lint findings + CLI -- fast, no CadQuery
     test_script_history.py           # Script history recording, restore targets, marks -- fast, no CadQuery
+    test_part_diff.py                # part_diff.py: baseline, stages, accept mark, failure paths, plan-only change
     test_script_ops.py               # Group layout, commands, preflight refusals, unmanaged edits -- fast, no CadQuery
     test_token_budget.py             # Estimate, caps, shed order, progressive injection, report -- fast, no CadQuery
     test_render_prompt.py            # Builder/audit/planning/research prompt rendering -- fast, no CadQuery

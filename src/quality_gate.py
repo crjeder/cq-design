@@ -25,6 +25,7 @@ import contextlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -872,7 +873,7 @@ def _run_parameters_presence_stage(project_root: str) -> list[dict]:
             "warning",
             "parameters_missing",
             f"No sourced-measurement provenance found at {params_path}.",
-            "Write parameters.py per skill/phase1_requirements.md's Provenance write, at approval.",
+            "Write parameters.py per the parameters.py section of skill/phase1_requirements.md.",
         )
     ]
 
@@ -925,6 +926,37 @@ def _run_parameters_unresolved_stage(project_root: str) -> list[dict]:
 
 
 _ORIGIN_TAGS = ("user", "researched", "assumed", "design choice")
+_MUTABILITY_SUFFIX = re.compile(r",\s*(?:range\s+\S+|free|fixed)\s*$", re.IGNORECASE)
+
+
+def _origin_issues(name: str, value: float, comment: str) -> list[dict]:
+    """Advisories on one constant's `<origin>: <how>` comment."""
+    from units import make_issue
+
+    comment = comment.strip()
+    tag = next((t for t in _ORIGIN_TAGS if comment.lower().startswith(t)), None)
+    how = _MUTABILITY_SUFFIX.sub("", comment).partition(":")[2].strip()
+    if tag == "assumed":
+        return [
+            make_issue(
+                "parameters",
+                "warning",
+                "parameter_assumed",
+                f"parameters.py {name} = {value:g} is a guess: {how or 'no basis stated'}.",
+                "Measure it, then change the line to # user: <how you measured it>.",
+            )
+        ]
+    if tag in ("user", "researched") and not how:
+        return [
+            make_issue(
+                "parameters",
+                "warning",
+                "parameter_source_missing",
+                f"parameters.py {name} is tagged '{tag}' but does not say how it was obtained.",
+                f"Write # {tag}: <how or source> (skill/phase1_requirements.md).",
+            )
+        ]
+    return []
 
 
 def _run_parameters_traceability_stage(project_root: str, plan: dict) -> list[dict]:
@@ -954,8 +986,9 @@ def _run_parameters_traceability_stage(project_root: str, plan: dict) -> list[di
         name = getattr(node.targets[0], "id", None)
         if name not in consts:
             continue
-        comment = lines[node.lineno - 1].partition("#")[2].lower()
-        if not any(tag in comment for tag in _ORIGIN_TAGS):
+        comment = lines[node.lineno - 1].partition("#")[2]
+        issues.extend(_origin_issues(name, consts[name], comment))
+        if not any(tag in comment.lower() for tag in _ORIGIN_TAGS):
             issues.append(
                 make_issue(
                     "parameters",

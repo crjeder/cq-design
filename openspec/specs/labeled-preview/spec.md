@@ -5,23 +5,23 @@
 Defines the design-pose STL export and the five-view name-labeled reference image that every project gets: feature names drawn directly on the part, computed anchors and placement, and a legend.
 
 ## Requirements
-### Requirement: Design-pose STL export from the build script
-The system SHALL provide `src/export_design_stl.py <build_script> [out.stl]` that runs the project's build script, takes its `result`, and writes `preview/design.stl` by default with tessellation tolerance 0.05 mm and angular tolerance 0.1 rad. The STL SHALL be in the designed pose (the build pose, before print-pose rotation). A `dict[str, Workplane]` result SHALL be exported as one compound. It SHALL also write `preview/design.features.json` listing, per stage label recorded during the build, the operation, delta bbox, delta centroid and delta volume. On success it SHALL print one JSON object with `success`, `stl`, `features` and `errors`, and exit 0; on failure `success` is false, `errors` is non-empty and the exit code is 1.
+### Requirement: Design-pose export returns shape and features in memory
+The system SHALL provide `export_design_stl.export_design_stl(script)` that runs the project's build script, takes its `result`, and returns, in memory, the designed-pose shape (the build pose, before print-pose rotation) and the per-stage feature records (operation, delta bbox, delta centroid, delta volume, per stage label recorded during the build) together with `success` and `errors`. A `dict[str, Workplane]` result SHALL be returned as one compound. It SHALL tessellate with tolerance 0.05 mm and angular tolerance 0.1 rad when a mesh is requested. It SHALL NOT write an `.stl` file or a `.features.json` file, and the module SHALL have no command-line entry point. On failure `success` is false and `errors` is non-empty.
 
-#### Scenario: Export writes the STL and feature record
-- **WHEN** `export_design_stl.py build/holder.py` runs on a script whose stages are labeled `base_shape` and `hinge_web`
-- **THEN** `preview/design.stl` exists and `preview/design.features.json` lists both labels with bbox, centroid and operation
+#### Scenario: Export returns shape and feature records
+- **WHEN** `export_design_stl("build/holder.py")` runs on a script whose stages are labeled `base_shape` and `hinge_web`
+- **THEN** the returned records list both labels with bbox, centroid and operation, and no file is written next to the script or in `preview/`
 
 #### Scenario: Script without a result
 - **WHEN** the build script finishes without assigning `result`
-- **THEN** the exporter exits 1 with `success: false` and an error naming the missing variable
+- **THEN** the call returns `success: false` and an error naming the missing variable
 
 #### Scenario: Stage recorder is off outside the export
 - **WHEN** a build script runs through `run_cadquery_model.py` without the export
 - **THEN** `cq_verify` records nothing and its return values and errors are unchanged
 
 ### Requirement: Labeled preview shows feature names on five views
-The system SHALL provide `src/render_labeled.py <stl> <features.json> [out.png]` that writes `preview/<script_stem>_preview_labeled.png` by default. The image SHALL contain five panels in this order: viewed from South, viewed from above, viewed from below (inner faces, Y flipped), isometric, viewed from West, each rendered orthographically with the numpy z-buffer rasterizer. Each feature SHALL be drawn as its name in a coloured box with a leader line to an anchor dot on the part, using one colour per feature. A footer SHALL state the bounding box (W x D x H mm), triangle count and the pose.
+The system SHALL provide `render_labeled.render_labeled(mesh, features, out_png, ...)` that takes the in-memory mesh and feature records from the export and writes `preview/<script_stem>_preview_labeled.png`. The image SHALL contain five panels in this order: viewed from South, viewed from above, viewed from below (inner faces, Y flipped), isometric, viewed from West, each rendered orthographically with the numpy z-buffer rasterizer. Each feature SHALL be drawn as its name in a coloured box with a leader line to an anchor dot on the part, using one colour per feature. A footer SHALL state the bounding box (W x D x H mm), triangle count and the pose. The module SHALL have no command-line entry point. The PNG SHALL record the source script hash so the build can skip an unchanged part without any other sidecar file.
 
 #### Scenario: Five panels with labels
 - **WHEN** the renderer runs on a part with 11 labeled features
@@ -34,6 +34,10 @@ The system SHALL provide `src/render_labeled.py <stl> <features.json> [out.png]`
 #### Scenario: Headless rendering
 - **WHEN** the renderer runs with no display server and no GPU
 - **THEN** it succeeds and imports no OpenGL, EGL or pyrender module
+
+#### Scenario: Unchanged part is not re-rendered
+- **WHEN** the build runs twice and the part script is unchanged
+- **THEN** the second run does not execute the script and the PNG is untouched
 
 ### Requirement: Label anchors and placement are computed
 Each feature's anchor SHALL be derived from its recorded delta geometry: the visible mesh point (per-view z-buffer test) nearest the delta centroid. Label boxes SHALL be offset outward from the part silhouette and de-overlapped deterministically so that no two label boxes overlap and none leaves its panel. A feature visible in no panel SHALL get no label and SHALL appear in the legend as `NAME (hidden)`. No label position SHALL be read from a hand-authored table.
