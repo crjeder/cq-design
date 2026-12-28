@@ -487,7 +487,8 @@ def test_hinge_guard_flags_hand_rolled_script(tmp_path):
     issues = quality_gate._run_hinge_guard_stage(plan, str(script))
     assert len(issues) == 1
     assert issues[0]["type"] == "hinge_guard_missing"
-    assert issues[0]["severity"] == "warning"
+    assert issues[0]["severity"] == "error"
+    assert quality_gate._classify_action(issues[0]) == "fix"
     assert issues[0]["unions"] == ["cradle"]
 
 
