@@ -5,7 +5,7 @@ Two parts: (1) third-party packages this project depends on, (2) code,
 algorithms, and design ideas adapted from other projects' source or
 documentation. `documentation/related_projects.md` is the full survey (119
 rows, most "reference only" / "not adopted"); this file lists only what
-actually shipped, cross-checked against `TODO.md`/`documentation/DONE.md`
+actually shipped, cross-checked against `TODO.md`
 `[x]` items and the source tree itself -- a row here means working code in
 this repo traces to it, not just an idea that was considered.
 
@@ -45,7 +45,7 @@ in `pyproject.toml`'s `[dependency-groups]` for anyone auditing licenses.
 
 ## 2. Code and design ideas adapted from other projects
 
-Only entries with a `[x]`-complete `TODO.md`/`documentation/DONE.md` item
+Only entries with a `[x]`-complete `TODO.md` item
 AND a corresponding symbol found in the source tree are listed -- several
 `related_projects.md` rows describe ideas that were evaluated and then
 deferred (still `[ ]` in `TODO.md`) and are deliberately excluded here.

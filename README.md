@@ -323,6 +323,21 @@ The per-part and whole-model checks (`edge_treatment_check`, `feature_presence_c
 **`diff_models.py <a> <b>`**: `--png FILE` (picture: A, B with faces red where volume was lost and green where it was gained, close-up), `--glb FILE` (the coloured B as a 3D file), `--tol` (relative volume tolerance for "identical", default 1e-6). Changes under 0.05 mm stay gray; an open mesh is still drawn, uncoloured.
 **`part_diff.py build/<part>.py`**: the same diff against the version of the part you last saw, into `preview/<part>_diff.png` and `.glb`; `--accept` also marks the script `accepted`.
 
+### Fit gauge
+
+A small print of one fit interface, cut out of the finished part, to test a clearance before the long print.
+
+**`fit_gauge.py suggest`**: lists interfaces with a `clearance_mm` on parts of 50 g solid weight or more (reads the quality-gate reports).
+**`fit_gauge.py cut <part> <interface>`**: writes `out/gauge/<union>_<interface>.<ext>` in the accepted print orientation and the profile's format. `--margin MM` (5) sets the material kept around the feature, `--union ID` picks the union of a multi-union part. Both take `--dir DIR` (project root, default `.`):
+
+```bash
+uv run python src/fit_gauge.py suggest --dir <project>
+```
+
+```bash
+uv run python src/fit_gauge.py cut housing bearing_seat --dir <project>
+```
+
 ### Prompts, logs, and housekeeping
 
 **`render_prompt.py <kind>`**:
