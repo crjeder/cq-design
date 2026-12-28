@@ -684,6 +684,34 @@ def _render_preview(  # noqa: PLR0913
     return [preview_dest, *extra_previews], None
 
 
+def _diagnose_fillet(script: str, skill_root: str, env: dict, cwd: str, result: dict) -> None:
+    """Append fillet_probe's per-edge findings to the hint of a fillet/chamfer-type error."""
+    types = ("fillet_failure", "command_not_done", "native_crash")
+    error = next((e for e in result["errors"] if e["type"] in types), None)
+    if error is None and "Failed creating a fillet" in result["stderr"]:
+        error = next(iter(result["errors"]), None)
+    if error is None:
+        return
+    from fillet_probe import BUDGET_S, hint_text
+
+    try:
+        out: str | bytes | None = subprocess.run(
+            [sys.executable, os.path.join(skill_root, "fillet_probe.py"), script],
+            capture_output=True,
+            text=True,
+            timeout=BUDGET_S + 15,
+            cwd=cwd,
+            env=env,
+        ).stdout
+    except subprocess.TimeoutExpired as e:
+        out = e.stdout
+    except OSError:
+        return
+    findings = hint_text(out.decode(errors="replace") if isinstance(out, bytes) else out or "")
+    if findings:
+        error["hint"] += f". Diagnosis: {findings}"
+
+
 def _append_stderr(result: dict, msg: str) -> None:
     result["stderr"] = (result["stderr"] or "") + msg + "\n"
 
@@ -1166,6 +1194,7 @@ def main():  # noqa: C901, PLR0912, PLR0915
                         "per prism before union",
                     }
                 )
+            _diagnose_fillet(script_path, skill_root, env, run_dir, result)
 
         if not result["success"]:
             _emit(args, result)

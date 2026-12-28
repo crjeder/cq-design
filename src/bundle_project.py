@@ -38,6 +38,7 @@ BUNDLE_MODULES = (
     "freshness.py",
     "cq_verify.py",
     "cq_compat.py",
+    "fillet_probe.py",
     "probes.py",
     "interface_area.py",
     "plan_params.py",
