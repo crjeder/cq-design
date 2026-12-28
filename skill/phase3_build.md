@@ -100,8 +100,14 @@ For each part in `plan["parts"]`, in order (skip any part with `copy_of`: it has
 2. **Spawn** the `cq-design-builder` agent (`model` = `agent_model` per Routing) with exactly this prompt:
    `Read <out> in full and follow it. Working directory: <absolute cwd>.`
 3. **Handle each return** (the builder's JSON contract):
-   - `stage_ready` -> **stage checkpoint**: tell the user the stage and `summary`, list
-     `preview_paths` so they can open them, and ask. For `profile_stub`: approve /
+   - `stage_ready` -> **stage checkpoint**: run `part_diff.py` on the stage's script
+     (`build/<part_id>.py`, or `build/<part_id>_stub.py` for `profile_stub`):
+     ```bash
+     uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/part_diff.py" build/<part_id>.py
+     ```
+     Then tell the user the stage and `summary`, list `preview_paths` so they can open
+     them, show the diff (**Showing the diff** below; a failed diff never holds up the
+     checkpoint), and ask. For `profile_stub`: approve /
      change / skip (skip = approve). For other stages: approve / change / finish the rest
      without checkpoints. Resume the builder with `approve`, `change: <verbatim feedback>`,
      or `finish`. After the stub is approved:
@@ -122,6 +128,19 @@ summary line. A dimension you state comes from the contract's `measured` or anot
 result, never from the plan or a script. While a `measured` line differs from its planned
 value, do not call the part complete.
 
+## Showing the diff
+
+`part_diff.py` compares a part with the version the user last saw. In its JSON:
+
+- `diff.png` set -> show the user that picture without reading it yourself: inline when the
+  session has a tool that displays files (e.g. `SendUserFile`), else as a path to open. Name
+  `diff.glb` as the 3D version. Add one line: what changed, removed (`only_a_volume`) and
+  added (`only_b_volume`) mm3, and any outer-size change. Red faces lost volume, green
+  faces gained it. Do not wait for an answer.
+- `diff.identical` true -> no picture; at a stage checkpoint say nothing changed.
+- `diff` null and no `errors` -> first version, nothing to compare: say nothing.
+- `errors` non-empty -> one line saying why the change could not be shown, and go on.
+
 ## Dimension edits
 
 Change a fixed constant only on the user's word; a free or `range` one (see the Phase 1
@@ -130,8 +149,8 @@ tag rules) you may change yourself, and say so in the next message.
 A changed measurement is one `Edit` of its constant in `parameters.py`. Then run
 `plan.py validate BUILD_PLAN.json --sync` (`--sync` rewrites the envelope and interface
 numbers bound by `dimensions_expr` / `expr`): it prints `Resolved params changed for: <parts>`.
-Rebuild, re-gate and re-audit only those parts; leave the others untouched. Do not
-hand-edit plan params that are expressions.
+Rebuild, re-gate and re-audit only those parts; leave the others untouched. Re-accepting a
+part shows its diff (**Showing the diff**). Do not hand-edit plan params that are expressions.
 
 ## Escalation
 
@@ -195,9 +214,10 @@ uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/pipeline.py" advance \
 
 ## Write-backs on acceptance
 
-Mark the accepted script (also on **accept as-is**); the gate loop restores to it:
+Mark the accepted script (also on **accept as-is**); the gate loop restores to it. The same
+command returns the diff against the version the user last saw (**Showing the diff**):
 ```bash
-uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/script_history.py" mark accepted build/<part_id>.py
+uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/part_diff.py" build/<part_id>.py --accept
 ```
 
 From the accepted contract, into that part's `BUILD_PLAN.json` entry:
@@ -427,8 +447,8 @@ finding by its own `action` field, not by its `type`:
     with `review: <what the round edited>`. Re-run the auditor only when the part has a
     `visual` acceptance statement or the builder reports a `visual_mismatch`; a mismatch is
     the next round's `fix:` (same round cap). Then re-run
-    `script_history.py mark accepted build/<part_id>.py`. A reverted or `re_export` round
-    gets no re-view.
+    `part_diff.py build/<part_id>.py --accept` and show its diff (**Showing the diff**). A
+    reverted or `re_export` round gets no re-view and no `part_diff.py` run.
 
   From round 2 on, the `fix:` resume also lists every earlier round on the part, read from
   the saved reports (each report's `issues` types and the next one's `delta`), and ends
@@ -471,7 +491,8 @@ Then proceed to Phase 4.
 
 A user request that changes geometry (a dimension, a feature, a hand-edit to a part
 script) arriving after Phase 4 has already reported delivery is still a correction --
-log it (Request log, above), resume the affected part's builder, re-audit -- but it also
+log it (Request log, above), resume the affected part's builder, re-audit, re-accept and show
+the diff (**Showing the diff**) -- but it also
 re-opens every deterministic step downstream of that union that Phase 4 already reported
 as done: **re-run Print-orientation optimization for the affected union(s)** (unaffected
 unions keep their accepted `build/orientations.json` entry), **then Write assembly and

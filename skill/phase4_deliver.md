@@ -27,7 +27,8 @@ Report to the user:
    **ask before changing plate layout or part count** -- more copies is never applied
    without the user's explicit approval (see `reference/scripts.md`, `src/toolpath_speed.py`)
 2. **Preview images** - display any `.png` files from `preview/`, including each part's
-   `<part_id>_preview_labeled.png` (feature names on five views; cite these names in prose)
+   `<part_id>_preview_labeled.png` (feature names on five views; cite these names in prose).
+   Leave out `*_diff.png` and `*_diff.glb`: they show one earlier round, already presented
 3. **Print recipe** - show each union's `print_recipe` from its `build/<union_id>.quality_gate.json`
 4. **Output files** - list the files `build.py` wrote to `out/`, and note
    that the working directory is a self-contained uv project (committed `uv.lock`): the
@@ -55,12 +56,14 @@ Report to the user:
      ```
      README.md, REGENERATE.md, parameters.py, BUILD_PLAN.json, profile.json
      pyproject.toml, .python-version, uv.lock
-     build/   <part_id>.py (editable part scripts), build.py, orientations.json, *.orientation.json
+     build/   <part_id>.py (editable part scripts), build.py, orientations.json, *.orientation.json,
+              diff_baseline/ (last shown geometry per part, safe to delete)
      lib/     bundled build tooling
      standalone/ <part_id>.py + only the helpers they import, pyproject.toml (cadquery only)
      stl/     <part_id>.stl (assembled pose, input to the checks), export_manifest.json
      out/     the requested model files, all in print pose: model.3mf, or <part_id>.stl + plate_<n>.stl, or step/obj/iges/scad per union
-     preview/ <part_id>_preview.png, <part_id>_preview_labeled.png, _design.stl, _section_*.png, _detail_*.png
+     preview/ <part_id>_preview.png, <part_id>_preview_labeled.png, _design.stl, _section_*.png, _detail_*.png,
+              <part_id>_diff.png and .glb (latest change: red = volume lost, green = gained)
      ```
    - A one-line pointer to `REGENERATE.md` (see step 7)
 7. **Write `REGENERATE.md`** at the project root -- the prompt that lets the user rebuild

@@ -69,13 +69,14 @@ SHALL express this routing generically by `action` and SHALL NOT enumerate indiv
 finding `type`s.
 
 For every part script (step-form or legacy), the orchestrator SHALL run
-`script_history.py mark accepted build/<part_id>.py` when the part is accepted (audit
-pass or accept-as-is). Every gate re-run after a `fix` round SHALL pass `--previous` with
+`part_diff.py build/<part_id>.py --accept` when the part is accepted (audit pass or
+accept-as-is); it records the `accepted` mark and the diff to show (see
+`part-geometry-diff`). Every gate re-run after a `fix` round SHALL pass `--previous` with
 the prior round's report. When `delta.resolved` is empty or `delta.regressed` is
 non-empty, the orchestrator SHALL run `script_history.py restore accepted
 build/<part_id>.py` before anything else, and the next round's builder resume SHALL state
-that the previous edit was reverted and why. Otherwise it SHALL mark `accepted` again as
-the new baseline. When the round cap is reached and the last round was reverted, Model
+that the previous edit was reverted and why. Otherwise it SHALL run
+`part_diff.py --accept` again, which makes the edited script and its geometry the new baseline. When the round cap is reached and the last round was reverted, Model
 export and the gate SHALL be re-run from the restored script before the remaining
 findings are summarized, so delivered files come from `accepted`.
 
@@ -118,7 +119,8 @@ findings are summarized, so delivered files come from `accepted`.
 #### Scenario: A round with progress becomes the baseline
 
 - **WHEN** gate round 1's fix resolves a finding and regresses none
-- **THEN** the edited script is kept and marked as `accepted`
+- **THEN** the edited script is kept, marked as `accepted` through `part_diff.py --accept`, and
+  the round's diff is available to show
 
 #### Scenario: Delivery after an exhausted, reverted loop
 
