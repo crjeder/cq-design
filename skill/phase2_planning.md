@@ -42,9 +42,9 @@ Read `BUILD_PLAN.json` from disk only if you need to inspect it yourself; the pl
 checkpoint below reads it through `plan.py summary`, not through this session parsing the
 agent's reply.
 
-**`parameters.py`:** it is the single source of every dimension. Add a constant (origin tag
-`# user`, `# researched: <source>`, `# assumed`, or `# design choice` for a clearance, gap or
-wall allowance) for every number the plan needs that Phase 1 did not capture, and write
+**`parameters.py`:** it is the single source of every dimension. Add a constant (comment
+`# user: <how>`, `# researched: <source>`, `# assumed: <basis>`, or `# design choice` for a
+clearance, gap or wall allowance) for every number the plan needs that Phase 1 did not capture, and write
 every `blocks_needed[].params` value that derives from one as an expression over those
 names (`"w": "BASKET_RIM_OD_MM + GROOVE_CLEARANCE_MM"`), never as a hand-computed literal.
 `plan.py validate` evaluates the expressions; an unknown name is an error.

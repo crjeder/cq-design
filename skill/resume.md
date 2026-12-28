@@ -44,7 +44,7 @@ both commands write.
 | 0 | `sourcing_skipped` | Sourcing triage is skipped (user asked to design from scratch, or the request is custom) |
 | 0 | `rung_decision` | The sourcing ladder resolves — text starts `rung <n>`, then source and license verdict. Rung 3 (mesh delivered as-is) skips phases 1-3 |
 | 1 | `topology_confirmed` | The user confirms a topology reading at the clarification step |
-| 1 | `dimensions_approved` | The user approves/corrects the Phase 1 exit checkpoint — always written, even when nothing was looked up (`parameters.py` is written in the same turn when there are measurements — see `skill/phase1_requirements.md`) |
+| 1 | `dimensions_approved` | The user approves/corrects the Phase 1 exit checkpoint — always written, even when nothing was looked up (`parameters.py` already holds the approved values when there are measurements — see `skill/phase1_requirements.md`) |
 | 2 | `plan_written` | `BUILD_PLAN.json` passes `plan.py validate` (the script writes the line) |
 | 2 | `plan_approved` | The user approves the Phase 2 plan summary |
 | 3 | `stub_approved:<part_id>` | The user approves a part's `profile_stub` stage |

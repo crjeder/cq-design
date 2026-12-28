@@ -71,7 +71,7 @@ features); (d) internal components and their keep-out volumes (rule 2b). Nothing
    param the entry lists (those marked `?` are optional), in mm. The plan owns every
    dimension: the part script reads these values and holds none, so a later size
    correction is a plan edit, never a script edit. Every dimension traces to a constant in
-   `parameters.py` (tagged `# user`, `# researched`, `# assumed` or `# design choice`): write
+   `parameters.py` (commented `# <origin>: <how>`, origin `user`, `researched`, `assumed` or `design choice`): write
    each param that derives from one as an expression over those names
    (`"w": "BASKET_RIM_OD_MM + GROOVE_CLEARANCE_MM"`; numbers, those names, `+ - * / //`,
    parentheses, `min`/`max`/`round` only), not a hand-computed literal. A new allowance

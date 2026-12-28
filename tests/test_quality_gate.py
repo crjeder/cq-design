@@ -882,7 +882,9 @@ def test_missing_previous_report_fails_naming_the_path(tmp_path):
 
 
 def test_parameters_traceability_advisories(tmp_path):
-    (tmp_path / "parameters.py").write_text("RIM_MM = 70  # user\nGAP_MM = 3.5\n", encoding="utf-8")
+    (tmp_path / "parameters.py").write_text(
+        "RIM_MM = 70  # user: caliper\nGAP_MM = 3.5\n", encoding="utf-8"
+    )
     plan = {
         "parts": [
             {
@@ -1028,3 +1030,23 @@ def test_gate_stage_registry_order_invariants():
             assert pos["plan_validation"] < pos[stage.name]
     # feature_presence and oracle read what edge_treatment parks in ctx.shared
     assert pos["edge_treatment"] < pos["feature_presence"] < pos["oracle"]
+
+
+@pytest.mark.parametrize(
+    ("comment", "expected"),
+    [
+        ("assumed: typical broom handle", ["parameter_assumed"]),
+        ("assumed", ["parameter_assumed"]),
+        ("user: caliper", []),
+        ("researched: example.com/spec, single-source", []),
+        ("user", ["parameter_source_missing"]),
+        ("user, fixed", ["parameter_source_missing"]),
+        ("researched, range 1..30", ["parameter_source_missing"]),
+        ("design choice", []),
+    ],
+)
+def test_parameters_origin_advisories(tmp_path, comment, expected):
+    (tmp_path / "parameters.py").write_text(f"DIA_MM = 24.0  # {comment}\n", encoding="utf-8")
+    issues = quality_gate._run_parameters_traceability_stage(str(tmp_path), {})
+    assert [i["type"] for i in issues] == expected
+    assert all(i["severity"] == "warning" for i in issues)
