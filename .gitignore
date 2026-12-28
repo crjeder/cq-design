@@ -29,3 +29,6 @@ build/
 .fossil
 
 debug/
+documentation/related_digest.md
+documentation/related_candidates.md
+documentation/content.md
