@@ -43,12 +43,14 @@ uv run --project "${CLAUDE_PLUGIN_ROOT}" python "${CLAUDE_PLUGIN_ROOT}/src/scrip
    ```bash
    uv run --project "${CLAUDE_PLUGIN_ROOT}" python "${CLAUDE_PLUGIN_ROOT}/src/run_cadquery_model.py" --timeout 600 build/edit_input.py --deliver --formats stl --output-dir build/edit_diff
    uv run --project "${CLAUDE_PLUGIN_ROOT}" python "${CLAUDE_PLUGIN_ROOT}/src/run_cadquery_model.py" --timeout 600 build/<stem>_edited.py --deliver --formats stl --output-dir build/edit_diff
-   uv run --project "${CLAUDE_PLUGIN_ROOT}" python "${CLAUDE_PLUGIN_ROOT}/src/diff_models.py" build/edit_diff/edit_input.stl build/edit_diff/<stem>_edited.stl --png build/edit_diff/diff.png --region <xmin,ymin,zmin,xmax,ymax,zmax> --expect-volume <lo,hi>
+   uv run --project "${CLAUDE_PLUGIN_ROOT}" python "${CLAUDE_PLUGIN_ROOT}/src/diff_models.py" build/edit_diff/edit_input.stl build/edit_diff/<stem>_edited.stl --png build/edit_diff/diff.png --glb build/edit_diff/diff.glb --region=<xmin,ymin,zmin,xmax,ymax,zmax> --expect-volume=<lo,hi>
    ```
+
+   Keep the `=`: a value that starts with a minus sign is refused without it.
 
    `--region` is the bounding box of the feature the change names, measured from the imported input (`BoundingBox()` of its face/edge/feature) and padded by at least 2 mm; include anything the edit moves (a raised face carries its attached features). `--expect-volume` is the net volume change (`only_b_volume - only_a_volume`) your arithmetic on the change's dimensions gives, as a range (blend radius, height delta, diameter delta). State both in the report.
 
-   `identical: true` means the edit did nothing: revise `build/<stem>_edited.py` (a section command on the section at fault). Also revise when `only_a_volume` (removed) / `only_b_volume` (added) or `bbox_delta` contradict the change -- material removed when it only adds, the bounding box moving when the change is internal. Also revise when `localized` is false (changed material outside the region: the edit hit the wrong feature or leaked elsewhere), `volume_in_range` is false, or `region_fraction` is above 0.5 (the region is too broad to prove anything: re-measure it tighter). Look at the input preview (run step 3 on `build/edit_input.py` once), the result preview and `build/edit_diff/diff.png` (common gray, removed red, added green) before accepting.
+   `identical: true` means the edit did nothing: revise `build/<stem>_edited.py` (a section command on the section at fault). Also revise when `only_a_volume` (removed) / `only_b_volume` (added) or `bbox_delta` contradict the change -- material removed when it only adds, the bounding box moving when the change is internal. Also revise when `localized` is false (changed material outside the region: the edit hit the wrong feature or leaked elsewhere), `volume_in_range` is false, or `region_fraction` is above 0.5 (the region is too broad to prove anything: re-measure it tighter). Look at the input preview (run step 3 on `build/edit_input.py` once), the result preview and `build/edit_diff/diff.png` (the input, then the result with its faces red where volume was removed and green where it was added, then a close-up) before accepting. A `not_watertight` or `boolean_failed` diff measured nothing: its picture shows both versions uncoloured.
 
    When a revision turns a run that had `success: true` into a failing one, or fails a diff check the previous revision passed, undo it before revising again -- never by editing the text back (every run's source is kept):
 
@@ -70,4 +72,6 @@ uv run --project "${CLAUDE_PLUGIN_ROOT}" python "${CLAUDE_PLUGIN_ROOT}/src/scrip
    uv run --project "${CLAUDE_PLUGIN_ROOT}" python "${CLAUDE_PLUGIN_ROOT}/src/run_cadquery_model.py" --timeout 600 build/<stem>_edited.py --deliver --formats step --output-dir out
    ```
 
-Report: the delivered path, the repair line if there was one, `only_a_volume`, `only_b_volume`, `bbox_delta`, `localized`, `volume_in_range`, the region and expected volume used, `build/edit_diff/diff.png`, how you read the change's directions, and any assumption you made.
+Report: the delivered path, the repair line if there was one, `only_a_volume`, `only_b_volume`, `bbox_delta`, `localized`, `volume_in_range`, the region and expected volume used, how you read the change's directions, and any assumption you made.
+
+Show the user the last `build/edit_diff/diff.png` with the report: inline when the session has a tool that displays files (e.g. `SendUserFile`), else as a path to open. Name `build/edit_diff/diff.glb` as the 3D version and say in one line what was removed and added. When the input was delivered unchanged (step 5), say that the picture shows the rejected edit, not the delivered file. When the diff failed with `not_watertight` or `boolean_failed`, say that the change could not be measured. When there is no picture, say so.

@@ -1,7 +1,9 @@
 """The /cq-design:edit call sequence: import a STEP, mesh input and edit, diff them."""
 
 import cadquery as cq
+import numpy as np
 from conftest import run_wrapper as run
+from PIL import Image
 
 from diff_models import diff_models
 
@@ -36,9 +38,15 @@ def test_noop_edit_diffs_identical(tmp_path):
 def test_hole_edit_removes_material_and_keeps_frame(tmp_path):
     step, inp, edited = _setup(tmp_path, 'result = result.faces(">Z").workplane().hole(6)\n')
     diff_dir = tmp_path / "build" / "edit_diff"
-    r = diff_models(_deliver(inp, "stl", diff_dir), _deliver(edited, "stl", diff_dir))
+    png, glb = diff_dir / "diff.png", diff_dir / "diff.glb"
+    r = diff_models(
+        _deliver(inp, "stl", diff_dir), _deliver(edited, "stl", diff_dir), str(png), glb=str(glb)
+    )
     assert r["success"] and not r["identical"]
     assert r["only_a_volume"] > 0 and r["only_b_volume"] == 0
+    rgb = np.asarray(Image.open(png)).astype(int)
+    assert (rgb[..., 0] - rgb[..., 1:].max(axis=2) > 60).sum() > 100  # the hole wall is red
+    assert glb.exists()
 
     _deliver(edited, "step", tmp_path / "out")
     out = tmp_path / "out" / "input_edited.step"

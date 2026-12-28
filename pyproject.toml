@@ -5,8 +5,6 @@ requires-python = ">=3.11,<3.15"
 dependencies = [
     "cadquery>=2.8,<3",
     "trimesh>=4.0,<5",
-    # matplotlib: headless preview rendering via Agg backend (no OpenGL required)
-    "matplotlib>=3.7,<4",
     "pillow>=13.0.0,<14",
     "numpy>=1.24,<3",
     "lxml>=4.9,<7",
@@ -22,7 +20,7 @@ dependencies = [
     "scipy>=1.10,<2",
     # networkx: required by trimesh's scene graph (3MF export path)
     "networkx>=3,<4",
-    # rtree: required by trimesh.proximity (eval-harness Chamfer distance)
+    # rtree: required by trimesh.proximity (diff_models face classes, eval Chamfer distance)
     "rtree>=1,<2",
     "xxhash>=4.0.1",
 ]
@@ -148,8 +146,6 @@ module = [
     "fcl",
     "manifold3d",
     "scipy.*",
-    "matplotlib.*",
-    "mpl_toolkits.*",
     "networkx.*",
     "OCP.*",
     # optional `fem` dependency group (src/fem_check.py) -- ships no type stubs, and

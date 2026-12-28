@@ -27,7 +27,6 @@ package's own PyPI/git metadata declares (checked via
 | [cadquery](https://github.com/CadQuery/cadquery) | Apache-2.0 | CAD kernel (OpenCASCADE wrapper) every part script is built on |
 | [cq-warehouse](https://github.com/gumyr/cq_warehouse) (git dep, pinned) | Apache-2.0 | Fastener/thread geometry backing `blocks/hardware.py` |
 | [trimesh](https://github.com/mikedh/trimesh) | MIT | Mesh loading, watertightness, boolean/interference primitives |
-| [matplotlib](https://github.com/matplotlib/matplotlib) | PSF-derived (Matplotlib License) | Headless preview rendering (`preview.py`, Agg backend) |
 | [pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Image I/O for preview/render pipeline |
 | [numpy](https://github.com/numpy/numpy) | BSD-3-Clause | Numeric backbone (geometry math, mesh ops) |
 | [lxml](https://github.com/lxml/lxml) | BSD-3-Clause | XML writing for 3MF export |
@@ -36,7 +35,7 @@ package's own PyPI/git metadata declares (checked via
 | [manifold3d](https://github.com/elalish/manifold) | Apache-2.0 | Boolean engine behind `trimesh.boolean`, the interference-volume primitive |
 | [scipy](https://github.com/scipy/scipy) | BSD-3-Clause | `trimesh.CollisionManager` support, eval-harness matching |
 | [networkx](https://github.com/networkx/networkx) | BSD-3-Clause | `trimesh`'s scene graph (3MF export path) |
-| [rtree](https://github.com/Toblerity/rtree) | MIT | `trimesh.proximity` (eval-harness Chamfer distance) |
+| [rtree](https://github.com/Toblerity/rtree) | MIT | `trimesh.proximity` (`diff_models.py` face classes, eval-harness Chamfer distance) |
 | [xxhash](https://github.com/ifduyue/python-xxhash) | BSD-2-Clause | Faster `trimesh` cache-key hashing |
 
 Dev-only tooling (`pytest`, `pytest-cov`, `ruff`, `mypy`, `basedpyright`,
