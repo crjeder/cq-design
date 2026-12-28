@@ -10,6 +10,36 @@ This writes the profile's `slicer.preferred_format` into `out/`. If `build.py` f
 `build failed:` message and stop. A different format later is `uv run python build/build.py
 --formats <list>` or `/cq-design:build <format>`.
 
+### Fit gauge
+
+Right after the build, ask which fits are worth a test print (parts of 50 g or more with a
+declared clearance):
+
+```bash
+uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/fit_gauge.py" suggest
+```
+
+When `suggestions` is not empty, offer a gauge under **Output files** as the print to make
+before the full part, naming the interface, the part and its weight. Say nothing about
+gauges when the list is empty. The offer never delays or holds back the delivery, and an
+offer the user declined is not repeated. Cut only after the user says yes, or whenever they
+ask for a gauge of any interface, suggested or not:
+
+```bash
+uv run --project "$SKILL_DIR" python "$SKILL_DIR/src/fit_gauge.py" cut <part> <interface> [--union <id>] [--margin <mm>]
+```
+
+Report the `file` and any `warnings`. On an error follow its `hint`. If the bore runs
+through to the gauge's cut underside, tell the user to judge the fit from the top (first
+layer squish tightens the bottom).
+
+A fit problem the user reports from a gauge is a correction: follow "Post-delivery
+corrections" in `skill/phase3_build.md`. Change the value that owns the clearance (the
+constant in `parameters.py` when the plan value is an expression, else the plan's instance
+`params` and the interface's `clearance_mm`). Clearance is per side, so a difference
+measured on a diameter counts half. Never edit the gauge file: once the corrected part is
+accepted and re-oriented, offer to cut it again. A gauge that fits changes nothing.
+
 Report to the user:
 
 1. **Status** - which parts passed, which had remaining warnings or errors. If
@@ -62,6 +92,7 @@ Report to the user:
      standalone/ <part_id>.py + only the helpers they import, pyproject.toml (cadquery only)
      stl/     <part_id>.stl (assembled pose, input to the checks), export_manifest.json
      out/     the requested model files, all in print pose: model.3mf, or <part_id>.stl + plate_<n>.stl, or step/obj/iges/scad per union
+     out/gauge/ <union_id>_<interface> fit gauges, only if one was cut
      preview/ <part_id>_preview.png, <part_id>_preview_labeled.png, _design.stl, _section_*.png, _detail_*.png,
               <part_id>_diff.png and .glb (latest change: red = volume lost, green = gained)
      ```
