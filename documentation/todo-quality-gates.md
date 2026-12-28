@@ -1,6 +1,6 @@
 # Quality gates and conformance checks -- details
 
-Tasks: [TODO.md](../TODO.md#3-quality-gates-and-conformance-checks).
+Tasks: [TODO.md](../TODO.md).
 
 ### Plan conformance gate
 
