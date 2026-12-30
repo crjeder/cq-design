@@ -788,3 +788,30 @@ def test_attempts_log_records_timing(tmp_path):
     (record,) = [json.loads(line) for line in attempts.read_text(encoding="utf-8").splitlines()]
     assert isinstance(record["wall_ms"], int) and record["wall_ms"] > 0
     assert isinstance(record["cadquery_import_ms"], int)
+
+
+@pytest.mark.parametrize(
+    ("body", "line", "expected"),
+    [
+        ("x = 1\ny = 2\nz = None + 1\n", 3, ["names, argument types"]),
+        ("import cadquery as cq\nresult = cq.Workplane().extrud(1)\n", 2, ["extrude"]),
+        ("from blocks import filet_box\n", 1, ["fillet_box"]),
+        (
+            "import cadquery as cq\nresult = cq.Workplane().box(1, 1, lenght=2)\n",
+            2,
+            ["Workplane.box(", "length", "width", "height"],
+        ),
+        ("def leg():\n    pass\nleg(foo=1)\n", 3, ["names, argument types"]),
+        ("import cadquery as cq\ncq.Workplane().zzzzqqqq\n", 2, ["names, argument types"]),
+    ],
+    ids=["own_code", "method", "import", "keyword", "local_function", "no_close_name"],
+)
+def test_api_errors(tmp_path, body, line, expected):
+    rc, data, errs = _run_typed_errors(tmp_path, "api.py", body, "api_error")
+    assert rc == 1
+    assert len(data["errors"]) == 1 and len(errs) == 1
+    assert errs[0]["line"] == line
+    assert "occ_class" not in errs[0]
+    for text in expected:
+        assert text in errs[0]["hint"]
+    assert "Traceback" in data["stderr"]

@@ -6,24 +6,95 @@ Called by run_cadquery_model.py as:
 
 The wrapper sets cwd to a private temp dir before invoking this shim, so the
 exported STL lands there where the wrapper can find it. Every other result goes back as a
-`@@cq-shim@@ {"<key>": <value>}` line on stdout (keys `timing`, `checks`, `brep`, `deliver`),
+`@@cq-shim@@ {"<key>": <value>}` line on stdout (keys `timing`, `checks`, `brep`, `deliver`,
+`api_error`),
 which the wrapper parses and strips; no sidecar JSON file is written.
 """
 
+import difflib
 import glob
+import inspect
 import json
 import os
+import re
 import runpy
 import sys
 import time
+import traceback
 
 from units import KEEP_OUT_KEY
 
 MARKER = "@@cq-shim@@ "
 
+_API_ERRORS = (AttributeError, TypeError, NameError, ImportError)
+_API_HINT = (
+    "Python API error, not a geometry failure: check the names, argument types and keywords "
+    "of the failing call"
+)
+_LIBRARIES = ("cadquery", "blocks")
+
 
 def _emit(key: str, value: object) -> None:
     print("\n" + MARKER + json.dumps({key: value}), flush=True)
+
+
+def _suggest(obj: object, name: str) -> str | None:
+    """Close public names on a cadquery/blocks object or module, as a hint."""
+    owner = (
+        obj.__name__ if inspect.ismodule(obj) else getattr(obj, "__module__", type(obj).__module__)
+    )
+    if str(owner).split(".")[0] not in _LIBRARIES:
+        return None
+    close = difflib.get_close_matches(name, [n for n in dir(obj) if not n.startswith("_")])
+    return f"no such name '{name}'; did you mean: {', '.join(close)}" if close else None
+
+
+def _signature(qualname: str) -> str | None:
+    """The installed signature of a cadquery/blocks callable, found by its qualified name."""
+    loaded = sorted(m for m in sys.modules if m.startswith("blocks."))
+    for module in (*_LIBRARIES, *loaded):
+        target: object = sys.modules.get(module)
+        for part in qualname.split("."):
+            target = getattr(target, part, None)
+        if not callable(target):
+            continue
+        sig = inspect.signature(target)
+        params = [
+            p.replace(annotation=p.empty) for p in sig.parameters.values() if p.name != "self"
+        ]
+        shown = sig.replace(parameters=params, return_annotation=sig.empty)
+        return f"the installed signature is {qualname}{shown}"
+    return None
+
+
+def _library_hint(exc: BaseException) -> str | None:
+    text = str(exc)
+    if isinstance(exc, AttributeError) and exc.name:
+        return _suggest(exc.obj, exc.name)
+    if isinstance(exc, ImportError):
+        m = re.match(r"cannot import name '(\w+)'", text)
+        return _suggest(sys.modules[exc.name], m[1]) if m and exc.name in sys.modules else None
+    if isinstance(exc, TypeError):
+        m = re.match(r"([\w.]+)\(\) (?:got|missing|takes) ", text)
+        return _signature(m[1]) if m else None
+    return None
+
+
+def _api_error(exc: BaseException, script_path: str) -> dict:
+    try:
+        hint = _library_hint(exc)
+    except Exception:  # a failed lookup must never replace the script's own exception
+        hint = None
+    error: dict = {
+        "type": "api_error",
+        # OCP binding TypeErrors list every overload over many lines
+        "message": f"{type(exc).__name__}: {exc}"[:500],
+        "hint": hint or _API_HINT,
+    }
+    lines = [f.lineno for f in traceback.extract_tb(exc.__traceback__) if f.filename == script_path]
+    if lines:
+        error["line"] = lines[-1]
+    return error
 
 
 def main() -> None:
@@ -37,7 +108,11 @@ def main() -> None:
 
     # Run the model script.  runpy sets __file__ correctly so relative paths
     # inside the script (e.g. reading a companion CSV) resolve as expected.
-    ns = runpy.run_path(script_path, init_globals={"__file__": script_path})
+    try:
+        ns = runpy.run_path(script_path, init_globals={"__file__": script_path})
+    except _API_ERRORS as exc:
+        _emit("api_error", _api_error(exc, script_path))
+        raise
 
     if ns.get("CHECKS"):
         from measure_brep import run_checks
