@@ -781,7 +781,7 @@ _SHIM_LINE_RE = re.compile(r"\n@@cq-shim@@ (\{.*\})(?=\n|$)")
 def _split_shim_records(stdout: str) -> tuple[str, dict]:
     """Pull the shim's `@@cq-shim@@` result lines out of its stdout.
 
-    Returns `(stdout without those lines, merged {timing, checks, brep, deliver})`."""
+    Returns `(stdout without those lines, merged {timing, checks, brep, deliver, api_error})`."""
     records: dict = {}
     for m in _SHIM_LINE_RE.finditer(stdout):
         records.update(json.loads(m.group(1)))
@@ -1181,9 +1181,11 @@ def main():  # noqa: C901, PLR0912, PLR0915
         result["returncode"] = proc.returncode
         result["success"] = proc.returncode == 0
 
-        # Translate any OCC exception in stderr to structured errors
+        # The shim classifies Python API errors from the live exception; anything else is
+        # translated from the stderr text.
         if proc.returncode != 0:
-            result["errors"].extend(_translate_stderr(proc.stderr))
+            api_error = shim_rec.get("api_error")
+            result["errors"].extend([api_error] if api_error else _translate_stderr(proc.stderr))
             if not result["errors"]:
                 result["errors"].append(
                     {
